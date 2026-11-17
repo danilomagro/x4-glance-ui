@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Glance UI: in-game options page.
+
+  Adds a "Glance UI" page to Settings > Extension Options, built with the
+  Simple Menu API of SirNukes Mod Support APIs. Without that mod this script
+  stays idle and ui/settings.lua is used as is.
+
+  Data flow:
+  * The Lua side owns the settings and saves them in the player profile. It
+    publishes a flat copy (keys like "shield_hull_readout.enabled", booleans
+    as 0/1) in the player blackboard var $GlanceUI_Settings.
+  * This page reads that copy to show current values, and sends every change
+    back with the lua event "GlanceUI.Set" ("key=value").
+-->
+<mdscript name="GlanceUI_Options" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <cues>
+
+    <!-- Ask the Lua side to publish its settings when a game starts or is loaded. -->
+    <cue name="Sync_On_Load" instantiate="true">
+      <conditions>
+        <check_any>
+          <event_game_loaded/>
+          <event_game_started/>
+        </check_any>
+      </conditions>
+      <actions>
+        <raise_lua_event name="'GlanceUI.Sync'"/>
+      </actions>
+    </cue>
+
+    <!-- Register the page every time the menu api (re)loads. -->
+    <cue name="Register_Menu" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled cue="md.Simple_Menu_API.Reloaded"/>
+      </conditions>
+      <actions>
+        <raise_lua_event name="'GlanceUI.Sync'"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_options',
+            $title   = 'Glance UI',
+            $columns = 2,
+            $onOpen  = Build_Menu,
+            ]"/>
+      </actions>
+    </cue>
+
+    <!-- ===================== Page layout ===================== -->
+
+    <cue name="Build_Menu" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled/>
+      </conditions>
+      <actions>
+        <set_value name="$S" exact="@player.entity.$GlanceUI_Settings"/>
+
+        <do_if value="typeof $S != datatype.table">
+          <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row" param="table[$selectable = false]"/>
+          <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[
+            $col = 1, $colSpan = 2,
+            $text = 'Settings are not available yet. Close this page and open it again in a moment.',
+            $wordwrap = true,
+            ]"/>
+          <raise_lua_event name="'GlanceUI.Sync'"/>
+        </do_if>
+        <do_else>
+
+        <!-- Shield & Hull Readout -->
+        <set_value name="$title" exact="'Shield &amp; Hull Readout'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'shield_hull_readout__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'Shield/hull percentages next to the bars in the map Property Owned list.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'shield_hull_readout__display_mode'"/>
+        <set_value name="$label" exact="'Display'"/>
+        <set_value name="$tip" exact="'One number (hull if damaged, otherwise shield) or both numbers.'"/>
+        <set_value name="$options" exact="[
+          table[$value = 'single', $text = 'Single number'],
+          table[$value = 'both',   $text = 'Shield and hull'],
+          ]"/>
+        <include_actions ref="Add_Dropdown"/>
+        <set_value name="$key" exact="'shield_hull_readout__both_order'"/>
+        <set_value name="$label" exact="'Order of the two numbers'"/>
+        <set_value name="$tip" exact="'Only for Shield and hull: which number comes first.'"/>
+        <set_value name="$options" exact="[
+          table[$value = 'hull_first',   $text = 'Hull, then shield'],
+          table[$value = 'shield_first', $text = 'Shield, then hull'],
+          ]"/>
+        <include_actions ref="Add_Dropdown"/>
+        <set_value name="$key" exact="'shield_hull_readout__color_style'"/>
+        <set_value name="$label" exact="'Colour style'"/>
+        <set_value name="$tip" exact="'Steps: fixed colours with thresholds. Gradient: colours blend smoothly as shield and hull drop.'"/>
+        <set_value name="$options" exact="[
+          table[$value = 'steps',    $text = 'Steps'],
+          table[$value = 'gradient', $text = 'Gradient'],
+          ]"/>
+        <include_actions ref="Add_Dropdown"/>
+        <set_value name="$key" exact="'shield_hull_readout__attack_window'"/>
+        <set_value name="$label" exact="'Under attack blink'"/>
+        <set_value name="$tip" exact="'Seconds a ship keeps blinking red after its last loss of shield or hull.'"/>
+        <set_value name="$min" exact="3"/>
+        <set_value name="$max" exact="60"/>
+        <set_value name="$suffix" exact="' s'"/>
+        <include_actions ref="Add_Slider"/>
+        <set_value name="$key" exact="'shield_hull_readout__group_summary'"/>
+        <set_value name="$label" exact="'Summary on collapsed fleets and stations'"/>
+        <set_value name="$tip" exact="'A closed fleet or station shows the worst status of all its subordinates.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'shield_hull_readout__font_size'"/>
+        <set_value name="$label" exact="'Font size'"/>
+        <set_value name="$tip" exact="'Size of the numbers. The list itself uses 9.'"/>
+        <set_value name="$min" exact="6"/>
+        <set_value name="$max" exact="10"/>
+        <set_value name="$suffix" exact="''"/>
+        <include_actions ref="Add_Slider"/>
+
+        <!-- Compact Save List -->
+        <set_value name="$title" exact="'Compact Save List'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'compact_save_list__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'Modified savegames take one row instead of two in the Load and Save menus.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'compact_save_list__indicator'"/>
+        <set_value name="$label" exact="'Indicator'"/>
+        <set_value name="$tip" exact="'How a modified savegame is marked.'"/>
+        <set_value name="$options" exact="[
+          table[$value = 'letter', $text = 'Letter'],
+          table[$value = 'icon',   $text = 'Icon'],
+          table[$value = 'color',  $text = 'Coloured name'],
+          ]"/>
+        <include_actions ref="Add_Dropdown"/>
+        <set_value name="$key" exact="'compact_save_list__position'"/>
+        <set_value name="$label" exact="'Position'"/>
+        <set_value name="$tip" exact="'Where the letter or icon goes.'"/>
+        <set_value name="$options" exact="[
+          table[$value = 'date', $text = 'Before the date'],
+          table[$value = 'name', $text = 'Before the name'],
+          ]"/>
+        <include_actions ref="Add_Dropdown"/>
+        <set_value name="$key" exact="'compact_save_list__color'"/>
+        <set_value name="$label" exact="'Colour'"/>
+        <set_value name="$tip" exact="'Colour of the indicator.'"/>
+        <include_actions ref="Set_Color_Options"/>
+        <include_actions ref="Add_Dropdown"/>
+
+        <!-- Trade Glance -->
+        <set_value name="$title" exact="'Trade Glance'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'trade_glance__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'Show what traders are going to buy or sell.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'trade_glance__order_queue'"/>
+        <set_value name="$label" exact="'In the order queue'"/>
+        <set_value name="$tip" exact="'Map > Information > Behaviour: ware next to each Execute Trade order.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'trade_glance__property_tooltip'"/>
+        <set_value name="$label" exact="'In Property Owned tooltips'"/>
+        <set_value name="$tip" exact="'Map > Property Owned: next trade in the mouse-over of ship rows.'"/>
+        <include_actions ref="Add_CheckBox"/>
+
+        <!-- Mining Glance -->
+        <set_value name="$title" exact="'Mining Glance'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'mining_glance__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'Show what miners are going to mine.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'mining_glance__order_queue'"/>
+        <set_value name="$label" exact="'In the order queue'"/>
+        <set_value name="$tip" exact="'Map > Information > Behaviour: resource next to each mining order.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'mining_glance__property_tooltip'"/>
+        <set_value name="$label" exact="'In Property Owned tooltips'"/>
+        <set_value name="$tip" exact="'Map > Property Owned: resource in the mouse-over of ship rows.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'mining_glance__max_basket_wares'"/>
+        <set_value name="$label" exact="'Resources listed for auto-mining'"/>
+        <set_value name="$tip" exact="'Automatic routines can mine several resources: show at most this many names.'"/>
+        <set_value name="$min" exact="1"/>
+        <set_value name="$max" exact="8"/>
+        <set_value name="$suffix" exact="''"/>
+        <include_actions ref="Add_Slider"/>
+
+        <!-- Idle Glance -->
+        <set_value name="$title" exact="'Idle Glance'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'idle_glance__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'Mark ships that are not earning in the Property Owned list.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'idle_glance__failed_orders'"/>
+        <set_value name="$label" exact="'Ships with failed orders'"/>
+        <set_value name="$tip" exact="'Orange warning icon until you clear the failure in the Behaviour panel.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'idle_glance__idle_ships'"/>
+        <set_value name="$label" exact="'Ships without orders'"/>
+        <set_value name="$tip" exact="'Grey hourglass for ships with no orders.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'idle_glance__ignore_hold_position'"/>
+        <set_value name="$label" exact="'Ignore ships on Hold Position'"/>
+        <set_value name="$tip" exact="'Do not mark ships parked on purpose.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'idle_glance__group_summary'"/>
+        <set_value name="$label" exact="'Summary on collapsed fleets and stations'"/>
+        <set_value name="$tip" exact="'A closed fleet or station is marked when one of its ships is.'"/>
+        <include_actions ref="Add_CheckBox"/>
+
+        <!-- Reset -->
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row" param="table[$selectable = false]"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[$col = 1, $colSpan = 2, $text = '']"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Button" param="table[
+          $col = 1, $colSpan = 2,
+          $text = table[$text = 'Reset all to defaults', $halign = 'center'],
+          $mouseOverText = 'Back to the values in ui/settings.lua. Reopen this page to see them.',
+          $onClick = On_Reset,
+          ]"/>
+        </do_else>
+      </actions>
+    </cue>
+
+    <!-- ===================== Row builders ===================== -->
+    <!-- Inputs: $S (settings copy), $key ("module__key"), $label, $tip, plus per type below. -->
+
+    <library name="Add_Header">
+      <actions>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row" param="table[$selectable = false]"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[
+          $col = 1, $colSpan = 2,
+          $text = $title,
+          $halign = 'center',
+          $font = 'Helper.standardFontBold',
+          $titleColor = 'Color.row_title',
+          ]"/>
+      </actions>
+    </library>
+
+    <library name="Add_CheckBox">
+      <actions>
+        <set_value name="$bbkey" exact="'$' + $key"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[$col = 1, $text = $label, $mouseOverText = $tip]"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_CheckBox" param="table[
+          $col = 2,
+          $checked = (@$S.{$bbkey} == 1),
+          $width = 'Helper.standardTextHeight',
+          $height = 'Helper.standardTextHeight',
+          $mouseOverText = $tip,
+          $echo = $key,
+          $onClick = On_CheckBox,
+          ]"/>
+      </actions>
+    </library>
+
+    <!-- extra input: $options (list of table[$value, $text]) -->
+    <library name="Add_Dropdown">
+      <actions>
+        <set_value name="$bbkey" exact="'$' + $key"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[$col = 1, $text = $label, $mouseOverText = $tip]"/>
+        <!-- the menu api replaces option ids with their position, so the start option is an index
+             and our own value travels in the $value field of each option -->
+        <set_value name="$startidx" exact="0"/>
+        <set_value name="$idx" exact="0"/>
+        <do_for_each name="$opt" in="$options">
+          <set_value name="$idx" operation="add"/>
+          <do_if value="$opt.$value == @$S.{$bbkey}">
+            <set_value name="$startidx" exact="$idx"/>
+          </do_if>
+        </do_for_each>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Dropdown" param="table[
+          $col = 2,
+          $options = $options,
+          $startOption = $startidx,
+          $mouseOverText = $tip,
+          $echo = $key,
+          $onDropDownConfirmed = On_Dropdown,
+          ]"/>
+      </actions>
+    </library>
+
+    <!-- extra inputs: $min, $max, $suffix -->
+    <library name="Add_Slider">
+      <actions>
+        <set_value name="$bbkey" exact="'$' + $key"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[$col = 1, $text = $label, $mouseOverText = $tip]"/>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Make_Slider" param="table[
+          $col = 2,
+          $min = $min,
+          $max = $max,
+          $start = (if @$S.{$bbkey} then $S.{$bbkey} else $min),
+          $step = 1,
+          $suffix = $suffix,
+          $mouseOverText = $tip,
+          $echo = $key,
+          $onSliderCellConfirm = On_Slider,
+          ]"/>
+      </actions>
+    </library>
+
+    <library name="Set_Color_Options">
+      <actions>
+        <set_value name="$options" exact="[
+          table[$value = 'text_warning',         $text = 'Orange'],
+          table[$value = 'text_error',           $text = 'Red'],
+          table[$value = 'text_positive',        $text = 'Green'],
+          table[$value = 'shieldhullbar_shield', $text = 'Blue'],
+          table[$value = 'text_player',          $text = 'Player green'],
+          table[$value = 'text_inactive',        $text = 'Grey'],
+          ]"/>
+      </actions>
+    </library>
+
+    <!-- ===================== Callbacks ===================== -->
+
+    <cue name="On_CheckBox" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled/>
+      </conditions>
+      <actions>
+        <set_value name="$key" exact="event.param.$echo"/>
+        <set_value name="$value" exact="event.param.$checked"/>
+        <include_actions ref="Apply_Setting"/>
+      </actions>
+    </cue>
+
+    <cue name="On_Dropdown" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled/>
+      </conditions>
+      <actions>
+        <set_value name="$key" exact="event.param.$echo"/>
+        <set_value name="$value" exact="event.param.$option.$value"/>
+        <include_actions ref="Apply_Setting"/>
+      </actions>
+    </cue>
+
+    <cue name="On_Slider" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled/>
+      </conditions>
+      <actions>
+        <set_value name="$key" exact="event.param.$echo"/>
+        <set_value name="$value" exact="(event.param.$value)i"/>
+        <include_actions ref="Apply_Setting"/>
+      </actions>
+    </cue>
+
+    <cue name="On_Reset" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled/>
+      </conditions>
+      <actions>
+        <raise_lua_event name="'GlanceUI.Reset'"/>
+      </actions>
+    </cue>
+
+    <!-- Inputs: $key, $value. Updates the local copy (so the page shows it at once) and tells Lua. -->
+    <library name="Apply_Setting">
+      <actions>
+        <do_if value="typeof player.entity.$GlanceUI_Settings == datatype.table">
+          <set_value name="player.entity.$GlanceUI_Settings.{'$' + $key}" exact="$value"/>
+        </do_if>
+        <raise_lua_event name="'GlanceUI.Set'" param="$key + '=' + $value"/>
+      </actions>
+    </library>
+
+  </cues>
+</mdscript>

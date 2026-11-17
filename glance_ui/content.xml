@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Glance UI 1.02 (X4 versions: 102 = 1.02)
+  The description below is shown in the in-game Extensions menu, which only
+  displays plain text. The Steam Workshop page has its own formatted text.
+-->
+<content id="ws_3840144181" name="Glance UI" version="102" date="2026-11-17" author="Azareus" save="0" enabled="1" description="Small interface tweaks that show what matters at a glance and waste no space. Shield and Hull Readout: percentages next to the bars in the map's Property Owned list, blinking red while a ship is under attack. Compact Save List: modified savegames take one row instead of two. Trade Glance and Mining Glance: what traders and miners are about to buy, sell or mine. Idle Glance: ships with failed orders or without orders are marked. Settings: Settings &gt; Extension Options &gt; Glance UI (needs SirNukes Mod Support APIs) or ui/settings.lua. Requires Protected UI Mode off." sync="false" lastupdate="1794953477">
+  <dependency version="900"/>
+  <!-- optional: SirNukes Mod Support APIs adds the in-game options page (Steam / Nexus ids) -->
+  <dependency id="ws_2042901274" optional="true" name="SirNukes Mod Support APIs"/>
+  <dependency id="sn_mod_support_apis" optional="true" name="SirNukes Mod Support APIs"/>
+</content>

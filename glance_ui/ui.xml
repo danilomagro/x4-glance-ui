@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon name="glance_ui" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../ui/core/addon.xsd">
+  <environment type="menus">
+    <!-- load order matters: settings and core first, then one file per module -->
+    <file name="ui/settings.lua" />
+    <file name="ui/core.lua" />
+    <file name="ui/shield_hull_readout.lua" />
+    <file name="ui/compact_save_list.lua" />
+    <file name="ui/trade_glance.lua" />
+    <file name="ui/mining_glance.lua" />
+    <file name="ui/idle_glance.lua" />
+    <!-- settings changed in the in-game options page, kept in the player profile -->
+    <savedvariable name="__GLANCEUI_SETTINGS" storage="userdata" />
+    <dependency name="ego_detailmonitorhelper" />
+    <dependency name="ego_detailmonitor" />
+    <dependency name="ego_gameoptions" />
+  </environment>
+</addon>

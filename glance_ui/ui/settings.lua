@@ -1,0 +1,88 @@
+-- Glance UI: settings
+--
+-- Edit the values below, then type /reloadui in the chat window (or restart
+-- the game) to apply them. Every module can be switched off on its own.
+--
+-- Colour names are X4 colour IDs (libraries/colors.xml), for example:
+-- "text_warning" (orange), "text_error" (red), "text_success" (green),
+-- "text_player" (player green), "text_inactive" (grey), "shieldhullbar_shield" (blue).
+
+GlanceUI = GlanceUI or {}
+
+GlanceUI.settings = {
+	-- Write a "loaded" line per module to the debug log.
+	debug = false,
+
+	-- Shield & Hull Readout: percentages next to the bars in the map's Property Owned list.
+	shield_hull_readout = {
+		enabled = true,
+		-- "single": one number. Hull if damaged, otherwise shield, otherwise a dim 100.
+		-- "both":   "<hull> <shield>" in the colours of their bars (order: both_order).
+		display_mode = "single",
+		-- Order of the two numbers in "both" mode: "hull_first" or "shield_first".
+		both_order = "hull_first",
+		-- Colours of the numbers: "steps" (fixed colours with thresholds) or
+		-- "gradient" (colours blend continuously as shield/hull drop).
+		color_style = "steps",
+		-- Seconds a ship keeps blinking as "under attack" after its last drop in shield or hull.
+		attack_window = 12,
+		-- Collapsed fleets and stations show the worst value of all their subordinates.
+		group_summary = true,
+		-- Font size of the readout (the list itself uses 9).
+		font_size = 7,
+	},
+
+	-- Compact Save List: modified savegames take one row instead of two.
+	compact_save_list = {
+		enabled = true,
+		-- How a modified savegame is marked:
+		--   "letter": a coloured letter before the name (see "letter")
+		--   "icon":   a coloured icon before the name (see "icon")
+		--   "color":  the savegame name itself is coloured
+		indicator = "letter",
+		-- Where the letter/icon goes: "date" (just before the date, marks line up
+		-- in a column) or "name" (before the savegame name).
+		position = "date",
+		letter = "M",
+		icon = "workshop_error",
+		color = "text_warning",
+	},
+
+	-- Trade Glance: what traders are going to buy or sell, without expanding their orders.
+	trade_glance = {
+		enabled = true,
+		-- Map > Information > Behaviour: "Buy 5,000 Energy Cells" next to each Execute Trade order.
+		order_queue = true,
+		-- Map > Property Owned: "Next trade: ..." in the mouse-over of ship rows and order icons.
+		property_tooltip = true,
+		buy_color = "text_inprogress",
+		sell_color = "text_positive",
+	},
+
+	-- Mining Glance: what miners are going to mine, without expanding their orders.
+	mining_glance = {
+		enabled = true,
+		-- Map > Information > Behaviour: "Mine Ore" next to each mining order.
+		order_queue = true,
+		-- Map > Property Owned: "Mining: Ore" in the mouse-over of ship rows and order icons.
+		property_tooltip = true,
+		color = "text_inprogress",
+		-- Automatic routines can mine several resources: show at most this many names.
+		max_basket_wares = 3,
+	},
+
+	-- Idle Glance: marks ships that are not earning, with a symbol in front of the name.
+	idle_glance = {
+		enabled = true,
+		-- Orange warning icon: an order failed (until you clear it in the Behaviour panel).
+		failed_orders = true,
+		-- Grey hourglass: no orders and holding position.
+		idle_ships = true,
+		-- Do not mark ships parked on purpose with "Hold Position".
+		ignore_hold_position = false,
+		-- Collapsed fleets and stations show the symbol when a subordinate is marked.
+		group_summary = true,
+		failed_color = "text_warning",
+		idle_color = "text_inactive",
+	},
+}

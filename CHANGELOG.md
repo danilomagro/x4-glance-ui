@@ -1,0 +1,14 @@
+# Glance UI changelog
+
+## 1.02 (2026-11-17)
+- Shield & Hull Readout: new "Colour style" option. "Gradient" blends the colours smoothly as shield and hull drop, "Steps" keeps the fixed colours (default). Idea from zlp on the X4 Discord.
+- Colours are now prepared once in lookup tables instead of being built for every number on every frame: lighter on big empires, in both styles.
+- First release on Nexus Mods.
+
+## 1.01 (2026-11-15)
+- Shield & Hull Readout: numbers use the colours of their bars in both display modes (blue shield, white hull, faded at 100%), so the colour alone tells what a number is.
+- Mouse over a number for the full status ("Hull 80% · Shield 60%").
+- "Shield and hull" display shows the hull first by default (it does not regenerate, so it matters most); new option to put the shield first.
+
+## 1.00 (2026-11-13)
+- First release: Shield & Hull Readout, Compact Save List, Trade Glance, Mining Glance, Idle Glance, in-game options page.

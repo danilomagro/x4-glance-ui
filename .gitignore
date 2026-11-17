@@ -1,0 +1,13 @@
+# Workshop build output
+*.cat
+*.dat
+
+# Release packages
+dist/
+*.zip
+
+# OS / editor
+Thumbs.db
+desktop.ini
+*.lnk
+.vscode/
