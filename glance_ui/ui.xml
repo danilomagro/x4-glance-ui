@@ -9,6 +9,8 @@
     <file name="ui/trade_glance.lua" />
     <file name="ui/mining_glance.lua" />
     <file name="ui/idle_glance.lua" />
+    <file name="ui/distance_glance.lua" />
+    <file name="ui/agent_glance.lua" />
     <!-- settings changed in the in-game options page, kept in the player profile -->
     <savedvariable name="__GLANCEUI_SETTINGS" storage="userdata" />
     <dependency name="ego_detailmonitorhelper" />

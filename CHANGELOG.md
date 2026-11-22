@@ -1,5 +1,12 @@
 # Glance UI changelog
 
+## 1.03 (2026-11-22)
+- New module, **Distance Glance**: on the map, with your ships selected, the distance from them to the point under the mouse cursor (same sector).
+- New module, **Agent Glance**: the diplomacy Agent Actions list fits on one screen, with one-line summaries (full text in the mouse-over), slightly lower rows and the introduction moved into a mouse-over.
+- Shield & Hull Readout: colour style "Gradient" is now the default. If you picked "Steps" in the options, your choice is kept.
+- "Shield and hull" display: only the number that is dropping blinks red while the ship is under attack. Prompted by a question from zlp on the X4 Discord.
+- Under attack, numbers blink between red and their own colour instead of red and grey; a hull that is already red still blinks against grey.
+
 ## 1.02 (2026-11-17)
 - Shield & Hull Readout: new "Colour style" option. "Gradient" blends the colours smoothly as shield and hull drop, "Steps" keeps the fixed colours (default). Idea from zlp on the X4 Discord.
 - Colours are now prepared once in lookup tables instead of being built for every number on every frame: lighter on big empires, in both styles.

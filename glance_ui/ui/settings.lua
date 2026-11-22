@@ -23,7 +23,7 @@ GlanceUI.settings = {
 		both_order = "hull_first",
 		-- Colours of the numbers: "steps" (fixed colours with thresholds) or
 		-- "gradient" (colours blend continuously as shield/hull drop).
-		color_style = "steps",
+		color_style = "gradient",
 		-- Seconds a ship keeps blinking as "under attack" after its last drop in shield or hull.
 		attack_window = 12,
 		-- Collapsed fleets and stations show the worst value of all their subordinates.
@@ -84,5 +84,22 @@ GlanceUI.settings = {
 		group_summary = true,
 		failed_color = "text_warning",
 		idle_color = "text_inactive",
+	},
+
+	-- Distance Glance: on the map, with your ships selected, the distance from
+	-- them to the point under the mouse cursor (same sector only).
+	distance_glance = {
+		enabled = true,
+	},
+
+	-- Agent Glance: the diplomacy Agent Actions list fits on one screen.
+	agent_glance = {
+		enabled = true,
+		-- One-line summaries under each action; the full description moves into the mouse-over.
+		short_descriptions = true,
+		-- Action rows 34 px high instead of 40.
+		compact_rows = true,
+		-- The introduction paragraph moves into the mouse-over of "Your level of influence".
+		hide_intro = true,
 	},
 }

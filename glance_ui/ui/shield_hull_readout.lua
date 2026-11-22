@@ -10,6 +10,8 @@
 --   blue / orange   shield down (orange at 25% or less; gradient style: blends)
 --   orange / red    hull damaged (red below 50%; gradient style: blends)
 --   blinking red    under attack: shield or hull dropped in the last few seconds
+--                   (alternating with the number's own colour)
+--                   (with two numbers, only the one that dropped blinks)
 --
 -- Collapsed fleets and stations show the worst value among the commander and
 -- all of its subordinates, so a ship under attack inside a closed group is
@@ -42,7 +44,7 @@ local S = U.moduleSettings("shield_hull_readout", {
 	enabled = true,
 	display_mode = "single",
 	both_order = "hull_first",
-	color_style = "steps",
+	color_style = "gradient",
 	attack_window = 12,
 	group_summary = true,
 	font_size = 7,
@@ -107,26 +109,34 @@ end
 -- Status and attack tracking
 ---------------------------------------------------------------------------
 
--- history[key] = { shield, hull, sampled, hit }
+-- history[key] = { shield, hull, sampled, hit, shieldhit, hullhit }
 local history = {}
 
--- Records a sample and returns true if the object is currently under attack.
+local function recent(t, hit)
+	return (hit ~= nil) and ((t - hit) <= attackWindow())
+end
+
+-- Records a sample. Returns three booleans: under attack (shield or hull
+-- dropped recently), shield dropped recently, hull dropped recently.
 local function trackAttack(key, shield, hull)
 	if not key then
-		return false
+		return false, false, false
 	end
 	local t = now()
 	local h = history[key]
 	if h and (t - h.sampled) <= STALE_SAMPLE then
-		if (shield < h.shield) or (hull < h.hull) then
-			h.hit = t
+		if shield < h.shield then
+			h.shieldhit, h.hit = t, t
+		end
+		if hull < h.hull then
+			h.hullhit, h.hit = t, t
 		end
 	elseif not h then
 		h = {}
 		history[key] = h
 	end
 	h.shield, h.hull, h.sampled = shield, hull, t
-	return (h.hit ~= nil) and ((t - h.hit) <= attackWindow())
+	return recent(t, h.hit), recent(t, h.shieldhit), recent(t, h.hullhit)
 end
 
 local function pruneHistory()
@@ -150,11 +160,14 @@ local function objectStatus(object64, hasshield)
 	end
 	local shield, hull = GetComponentData(object64, "shieldpercent", "hullpercent")
 	shield, hull = toPercent(shield), toPercent(hull)
+	local attacked, shieldhit, hullhit = trackAttack(tostring(object64), shield, hull)
 	return {
 		shield = shield,
 		hull = hull,
 		hasshield = hasshield,
-		attacked = trackAttack(tostring(object64), shield, hull),
+		attacked = attacked,
+		shieldhit = shieldhit,
+		hullhit = hullhit,
 	}
 end
 
@@ -183,6 +196,10 @@ local function fadedPrefix(key, factor)
 	return Helper.convertColorToText({ r = c.r, g = c.g, b = c.b, a = (c.a or 100) * factor })
 end
 
+-- hull values this low already look red: they blink against grey instead
+local function hullRedBelow()
+	return (S.color_style == "steps") and 50 or 35
+end
 local BAR_DIM = 0.6		-- opacity of the bar colours while a value is at 100%
 
 -- Colour tables: percentage 0..100 -> text colour escape, one table for the
@@ -285,9 +302,21 @@ local function formatStatus(s)
 	local shieldcolor = p.shield[clampPct(s.shield)] or ""
 	local hullcolor = p.hull[clampPct(s.hull)] or ""
 
-	if s.attacked then
-		local blink = ((now() % BLINK_PERIOD) < (BLINK_PERIOD / 2)) and p.blinkon or p.blinkoff
-		shieldcolor, hullcolor = blink, blink
+	if s.attacked and ((now() % BLINK_PERIOD) < (BLINK_PERIOD / 2)) then
+		-- blink between red and the number's own colour; a hull that is
+		-- already red alternates with grey instead, so the blink stays visible
+		local hullon = (s.hull < hullRedBelow()) and p.blinkoff or p.blinkon
+		if bothMode() then
+			-- two numbers: only the one that is dropping blinks
+			if s.shieldhit then
+				shieldcolor = p.blinkon
+			end
+			if s.hullhit then
+				hullcolor = hullon
+			end
+		else
+			shieldcolor, hullcolor = p.blinkon, hullon
+		end
 	end
 
 	if bothMode() then
@@ -439,13 +468,14 @@ local function decorateRows(menu, instance, ftable, lastcol)
 						-- fleet rows draw the bar on their second text line
 						y = y + Helper.standardTextHeight
 					end
-					extra:createText(readout, {
+					local props = {
 						halign = "left",
 						fontsize = readoutFontSize(),
 						x = READOUT_OFFSET_X,
 						y = y,
 						mouseOverText = mouseover,
-					})
+					}
+					extra:createText(readout, props)
 				elseif owner.type ~= "cell" and owner.colspan > 1 then
 					owner:setColSpan(owner.colspan + 1)
 				end

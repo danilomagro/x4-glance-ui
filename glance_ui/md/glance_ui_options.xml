@@ -210,6 +210,34 @@
         <set_value name="$tip" exact="'A closed fleet or station is marked when one of its ships is.'"/>
         <include_actions ref="Add_CheckBox"/>
 
+        <!-- Distance Glance -->
+        <set_value name="$title" exact="'Distance Glance'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'distance_glance__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'On the map, with your ships selected: distance from them to the point under the mouse cursor (same sector).'"/>
+        <include_actions ref="Add_CheckBox"/>
+
+        <!-- Agent Glance -->
+        <set_value name="$title" exact="'Agent Glance'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'agent_glance__enabled'"/>
+        <set_value name="$label" exact="'Enabled'"/>
+        <set_value name="$tip" exact="'Diplomacy Agent Actions list on one screen, without scrolling.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'agent_glance__short_descriptions'"/>
+        <set_value name="$label" exact="'Short descriptions'"/>
+        <set_value name="$tip" exact="'One-line summaries; the full description moves into the mouse-over.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'agent_glance__compact_rows'"/>
+        <set_value name="$label" exact="'Compact rows'"/>
+        <set_value name="$tip" exact="'Slightly lower action rows.'"/>
+        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$key" exact="'agent_glance__hide_intro'"/>
+        <set_value name="$label" exact="'Introduction in the mouse-over'"/>
+        <set_value name="$tip" exact="'The paragraph at the top moves into the mouse-over of Your level of influence.'"/>
+        <include_actions ref="Add_CheckBox"/>
+
         <!-- Reset -->
         <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row" param="table[$selectable = false]"/>
         <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[$col = 1, $colSpan = 2, $text = '']"/>

@@ -1,4 +1,4 @@
-Glance UI 1.02 for X4: Foundations 9.00
+Glance UI 1.03 for X4: Foundations 9.00
 =========================================
 
 Small interface tweaks that show what matters at a glance and waste no space.
@@ -14,7 +14,9 @@ Shield & Hull Readout
     blue           shield (faded while at 100%; orange at 25% or less)
     white          hull (faded while at 100%)
     orange / red   hull damaged (red below 50%)
-    blinking red   under attack: shield or hull dropped in the last seconds
+    blinking red   under attack: shield or hull dropped in the last seconds,
+                   alternating with the number's own colour
+                   (with two numbers, only the one that dropped blinks)
   Mouse over a number for the full status, e.g. "Hull 80% · Shield 60%".
   Collapsed fleets and stations show the worst status among all their
   subordinates, so an escort under attack inside a closed fleet is not missed.
@@ -22,9 +24,9 @@ Shield & Hull Readout
   "both" mode shows "<hull> <shield>" in the colours of their bars (white
   hull, blue shield), faded while at 100%; the order can be swapped in the
   options.
-  Colour style "Steps" (default) uses the fixed colours above; "Gradient"
-  blends them smoothly as shield and hull drop (shield blue to orange, hull
-  white to orange to red). Both styles cost the same: the colours are
+  Colour style "Gradient" (default) blends the colours smoothly as shield and
+  hull drop (shield blue to orange, hull white to orange to red); "Steps"
+  keeps the fixed colours above. Both styles cost the same: the colours are
   prepared once, not computed while the list is drawn.
 
 Compact Save List
@@ -56,6 +58,21 @@ Idle Glance
   The ship you are aboard, laser towers and drones are never marked.
   Collapsed fleets and stations are marked when one of their ships is.
 
+Distance Glance
+  On the map, with one or more of your ships selected, the text next to the
+  mouse cursor shows how far the point under it is: "850 m", "4.7 km",
+  "149 km", or "8.1 km - 15 km" for several ships (nearest - farthest). The point is the
+  object under the cursor or, in empty space, the spot a "fly here" order
+  would use. Same sector only.
+
+Agent Glance
+  Diplomacy > Agent Actions: the list fits on one screen without scrolling.
+  Every action keeps its second line, with a short summary that never wraps
+  ("Station module blueprints, from a faction HQ"); the game's full
+  description moves into the mouse-over. Rows are slightly lower, and the
+  introduction paragraph moves into the mouse-over of "Your level of
+  influence". Summaries are in English: with the game in another language
+  the original text stays, cut to one line.
 
 SETTINGS
 
@@ -98,6 +115,21 @@ nothing in savegames.
 
 
 CHANGELOG
+
+1.03 (2026-11-22)
+- New module, Agent Glance: the diplomacy Agent Actions list fits on one
+  screen, with one-line summaries (full text in the mouse-over), slightly
+  lower rows and the introduction moved into a mouse-over.
+- New module, Distance Glance: on the map, with your ships selected, the
+  distance from them to the point under the mouse cursor (same sector).
+- Shield & Hull Readout: colour style "Gradient" is now the default. If you
+  picked "Steps" in the options, your choice is kept.
+- "Shield and hull" display: only the number that is dropping blinks red
+  while the ship is under attack (the other keeps its colour). Prompted by a
+  question from zlp on the X4 Discord.
+- Under attack, numbers blink between red and their own colour (blue shield,
+  white or orange hull) instead of red and grey. A hull that is already red
+  still blinks against grey.
 
 1.02 (2026-11-17)
 - Shield & Hull Readout: new "Colour style" option. "Gradient" blends the
