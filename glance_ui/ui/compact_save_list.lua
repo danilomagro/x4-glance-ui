@@ -109,6 +109,8 @@ local function decorateRow(row, name)
 	cell.properties.mouseOverText = mouseover
 end
 
+decorateRow = U.prof("savelist.row", decorateRow)
+
 local function patchOptionsMenu(menu)
 	if menu.__glanceuiCompactSaveListPatched then
 		return

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Glance UI: gender of crew and marines for Personnel Glance.
+
+  Service crew and marines are NPC templates ("persons"): the Lua side can read
+  their name, seed and skill, but not their gender. This script answers the
+  Lua request "GlanceUI" / "personnel": it goes through the people on board
+  every player-owned ship and publishes the seeds of the female ones, as
+  strings, in the player blackboard var $GlanceUI_Female (and their names in
+  $GlanceUI_FemaleNames, a fallback for matching), then tells the Lua side
+  with the lua event "GlanceUI.Personnel".
+-->
+<mdscript name="GlanceUI_Personnel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <cues>
+    <!-- The collection itself, shared by the two cues below. -->
+    <library name="Gather_Female">
+      <actions>
+        <create_list name="$female"/>
+        <create_list name="$femalenames"/>
+        <set_value name="$count" exact="0"/>
+        <find_ship name="$ships" space="player.galaxy" owner="faction.player" multiple="true"/>
+        <do_all exact="$ships.count" counter="$i">
+          <set_value name="$ship" exact="$ships.{$i}"/>
+          <set_value name="$people" exact="$ship.people.list"/>
+          <do_all exact="$people.count" counter="$j">
+            <!-- npctemplateentry is a pseudo type: it can't be stored in a
+                 variable, so every property goes through the full path -->
+            <set_value name="$tmpl" exact="$people.{$j}"/>
+            <set_value name="$count" operation="add"/>
+            <do_if value="$ship.people.{$tmpl}.isfemale">
+              <append_to_list name="$female" exact="'%1'.[$ship.people.{$tmpl}.seed]"/>
+              <append_to_list name="$femalenames" exact="$ship.people.{$tmpl}.name"/>
+            </do_if>
+          </do_all>
+        </do_all>
+        <set_value name="player.entity.$GlanceUI_Female" exact="$female"/>
+        <set_value name="player.entity.$GlanceUI_FemaleNames" exact="$femalenames"/>
+        <debug_text chance="0" text="'GlanceUI personnel: %1 ships, %2 people, %3 female, first seed %4'.[$ships.count, $count, $female.count, if $female.count gt 0 then $female.{1} else 'none']" filter="error"/>
+        <raise_lua_event name="'GlanceUI.Personnel'"/>
+      </actions>
+    </library>
+
+    <!-- On request from the Lua side (Personnel Management, crew lists). -->
+    <cue name="Collect_On_Request" instantiate="true">
+      <conditions>
+        <event_ui_triggered screen="'GlanceUI'" control="'personnel'"/>
+      </conditions>
+      <actions>
+        <include_actions ref="Gather_Female"/>
+      </actions>
+    </cue>
+
+    <!-- Have the list ready shortly after a game starts or is loaded. -->
+    <cue name="Collect_On_Load" instantiate="true">
+      <conditions>
+        <check_any>
+          <event_game_loaded/>
+          <event_game_started/>
+        </check_any>
+      </conditions>
+      <delay exact="3s"/>
+      <actions>
+        <include_actions ref="Gather_Female"/>
+      </actions>
+    </cue>
+  </cues>
+</mdscript>

@@ -13,6 +13,11 @@ GlanceUI.settings = {
 	-- Write a "loaded" line per module to the debug log.
 	debug = false,
 
+	-- Developer tool: measure the time spent in Glance UI code and write a
+	-- summary to the debug log every 10 seconds. Needs the game started with
+	-- -debug all -logfile debug.log. Read when the UI loads.
+	profile = false,
+
 	-- Shield & Hull Readout: percentages next to the bars in the map's Property Owned list.
 	shield_hull_readout = {
 		enabled = true,
@@ -101,5 +106,26 @@ GlanceUI.settings = {
 		compact_rows = true,
 		-- The introduction paragraph moves into the mouse-over of "Your level of influence".
 		hide_intro = true,
+		-- Diplomacy faction list: rows 34 px high instead of 40.
+		compact_factions = true,
+		-- Factions and Relations opens sorted by relation, best first.
+		sort_by_relation = true,
+	},
+
+	-- Personnel Glance: in Player Info > Personnel Management, names are tinted
+	-- by gender (captains, managers, crew, marines).
+	personnel_glance = {
+		-- "both" (women pink, men light blue), "women", "men" or "off"
+		highlight = "both",
+		-- An F or M before the highlighted names, readable without colours.
+		letters = true,
+		-- Personnel Management: a dropdown to show all, only women or only men.
+		filter = true,
+	},
+
+	-- Full Expand: in Property Owned, opening a station or fleet opens every
+	-- level below it at once (the list still starts closed).
+	full_expand = {
+		enabled = true,
 	},
 }

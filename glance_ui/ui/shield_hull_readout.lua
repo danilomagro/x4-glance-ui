@@ -365,23 +365,23 @@ end
 -- Readout for a single object row.
 local function makeObjectReadout(object64)
 	local hasshield = hasShieldGenerator(object64)
-	return function ()
+	return U.prof("readout", function ()
 		local ok, result = pcall(function ()
 			local s = objectStatus(object64, hasshield)
 			return s and formatStatus(s) or ""
 		end)
 		return ok and result or ""
-	end
+	end)
 end
 
 -- Readout for rows without a known object (e.g. station modules): reuse the bar's sources.
 local function makeBarReadout(shieldsource, hullsource)
-	return function ()
+	return U.prof("readout", function ()
 		local ok, result = pcall(function ()
 			return formatStatus({ shield = toPercent(shieldsource), hull = toPercent(hullsource), hasshield = true, attacked = false })
 		end)
 		return ok and result or ""
-	end
+	end)
 end
 
 -- Readout for a collapsed commander: worst of itself and all subordinates.
@@ -390,7 +390,7 @@ local function makeGroupReadout(members)
 	for i, object64 in ipairs(members) do
 		shieldinfo[i] = hasShieldGenerator(object64)
 	end
-	return function ()
+	return U.prof("readout.group", function ()
 		local ok, result = pcall(function ()
 			local worst, worstscore
 			for i, object64 in ipairs(members) do
@@ -405,7 +405,7 @@ local function makeGroupReadout(members)
 			return worst and formatStatus(worst) or ""
 		end)
 		return ok and result or ""
-	end
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -487,6 +487,8 @@ end
 ---------------------------------------------------------------------------
 -- Hook
 ---------------------------------------------------------------------------
+
+decorateRows = U.prof("readout.build", decorateRows)
 
 local function patchMapMenu(menu)
 	if menu.__shieldHullReadoutPatched then

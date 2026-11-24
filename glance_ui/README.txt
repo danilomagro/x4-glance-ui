@@ -1,4 +1,4 @@
-Glance UI 1.03 for X4: Foundations 9.00
+Glance UI 1.04 for X4: Foundations 9.00
 =========================================
 
 Small interface tweaks that show what matters at a glance and waste no space.
@@ -58,6 +58,12 @@ Idle Glance
   The ship you are aboard, laser towers and drones are never marked.
   Collapsed fleets and stations are marked when one of their ships is.
 
+Full Expand
+  Map > Property Owned: opening a station or a fleet with "+" opens
+  everything below it at once, sub-fleets at every level, instead of one
+  level per click. Closing it closes the levels below too. The list still
+  starts closed, as in the base game.
+
 Distance Glance
   On the map, with one or more of your ships selected, the text next to the
   mouse cursor shows how far the point under it is: "850 m", "4.7 km",
@@ -73,11 +79,28 @@ Agent Glance
   introduction paragraph moves into the mouse-over of "Your level of
   influence". Summaries are in English: with the game in another language
   the original text stays, cut to one line.
+  Diplomacy > Factions and Relations gets the same slightly lower rows and
+  opens sorted by relation, best first (your own choice of sorting is kept
+  until the next game load).
+
+Personnel Glance
+  Player Info > Personnel Management and the Crew tab of ships and stations
+  on the map: names are tinted by gender, women pink and men light blue,
+  with a small grey F or M before the name (readable without colours).
+  Covers captains, managers, ship traders, crew and marines. Personnel
+  Management also gets a "Show" dropdown next to "Display skill for role":
+  all genders, women only or men only, with correct page count, search and
+  sorting. Options: highlight women and men, only women, only men, or off;
+  letters and the Show dropdown can be turned off. The gender of crew and
+  marines comes from a small mission script, so the very first list after
+  loading a game may need a moment to colour them.
 
 SETTINGS
 
 In game: Settings > Extension Options > Glance UI. Requires SirNukes Mod
-Support APIs and a loaded game. Changes apply immediately and are saved in
+Support APIs and a loaded game. The main page lists the modules by
+category (Map, Menus), one line each, marked "(off)" when switched off;
+each line opens the page with that module's options. Changes apply immediately and are saved in
 your player profile, so they apply to all savegames and to the main menu.
 
 Steam Workshop installs are packed into a catalog, so ui/settings.lua cannot
@@ -105,16 +128,36 @@ COMPATIBILITY
   untouched. Other mods that rebuild the same lists (Property Owned, order
   queue, savegame list) may conflict.
 - Does not change the game's data, ships or economy.
+- Not fully compatible with MUIO (modernised user interface overhaul): MUIO
+  rebuilds the Property Owned list, so Glance UI's main features (Shield &
+  Hull Readout, Idle Glance) can't show there. Some smaller modules still
+  work and nothing breaks, but using both is at your own risk.
 
 
 INSTALL / UNINSTALL
 
 Subscribe on the Steam Workshop, or copy the glance_ui folder into
 X4 Foundations\extensions. Safe to add or remove at any time: the mod stores
-nothing in savegames.
+nothing in savegames that the game needs (only a few helper values for the
+options page and Personnel Glance, ignored once the mod is removed).
 
 
 CHANGELOG
+
+1.04 (2026-11-24)
+- New module, Personnel Glance: names tinted by gender (women pink, men
+  light blue, F / M letters for colour-blind players) in Personnel
+  Management and in the Crew tab of ships and stations, for captains,
+  managers, ship traders, crew and marines; a "Show: all genders / women
+  only / men only" filter in Personnel Management. Idea from LynxCDMX on
+  Nexus Mods.
+- New module, Full Expand: in Property Owned, opening a station or fleet
+  opens every level below it at once. Prompted by the X4 Discord.
+- Agent Glance: Factions and Relations gets slightly lower rows (all
+  factions fit without scrolling) and opens sorted by relation, best first.
+- Options page reorganised: a short main page with one line per module,
+  grouped by category, and a page for each module's options.
+- Compatibility note about MUIO.
 
 1.03 (2026-11-22)
 - New module, Agent Glance: the diplomacy Agent Actions list fits on one

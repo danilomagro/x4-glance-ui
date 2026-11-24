@@ -70,6 +70,7 @@ U.choices = {
 	["shield_hull_readout.color_style"] = { steps = true, gradient = true },
 	["compact_save_list.indicator"] = { letter = true, icon = true, color = true },
 	["compact_save_list.position"] = { date = true, name = true },
+	["personnel_glance.highlight"] = { both = true, women = true, men = true, off = true },
 }
 
 local function isAllowed(module, key, value)
@@ -185,6 +186,157 @@ end
 function U.debugLog(module, fmt, ...)
 	if U.settings.debug then
 		U.log(module, fmt, ...)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Profiler (developer tool, off by default: settings.lua "profile = true").
+-- U.prof(name, fn) returns fn unchanged when profiling is off, so it costs
+-- nothing in normal play. When on, it accumulates calls and time per section
+-- and logs a summary every 10 seconds of real time.
+---------------------------------------------------------------------------
+
+local P = { sections = {}, order = {}, frames = 0, lastframe = nil, start = nil, clockinfo = nil }
+U.profiler = P
+local REPORT_EVERY = 10
+
+-- Finds a usable high-resolution clock: the first candidate whose value
+-- changes inside a busy loop (a per-frame timestamp never does).
+local function pickClock()
+	local candidates = {
+		{ name = "GetCurRealTime", fn = GetCurRealTime },
+		{ name = "getElapsedTime", fn = getElapsedTime },
+	}
+	for _, c in ipairs(candidates) do
+		if type(c.fn) == "function" then
+			local t0 = c.fn()
+			local t1, n = t0, 0
+			while t1 == t0 and n < 200000 do
+				n = n + 1
+				t1 = c.fn()
+			end
+			if t1 ~= t0 then
+				return c.fn, string.format("%s, resolution <= %.4f ms", c.name, (t1 - t0) * 1000)
+			end
+		end
+	end
+	return nil, "no clock changes within a frame: times unavailable, frame counts only"
+end
+
+local function frameStamp()
+	-- a per-frame timestamp: changes once per rendered frame
+	return getElapsedTime and getElapsedTime() or 0
+end
+
+local function report(now)
+	local elapsed = now - P.start
+	local frames = math.max(P.frames, 1)
+	local parts = {}
+	for _, name in ipairs(P.order) do
+		local s = P.sections[name]
+		if s.calls > 0 then
+			if P.clock then
+				table.insert(parts, string.format("%s %.3f ms/frame (%.1f calls/frame, max %.2f ms)", name, s.time * 1000 / frames, s.calls / frames, s.max * 1000))
+			else
+				table.insert(parts, string.format("%s %.1f calls/frame", name, s.calls / frames))
+			end
+			s.time, s.calls, s.max = 0, 0, 0
+		end
+	end
+	if #parts > 0 then
+		U.log("Profile", "%.1f s, %d frames (%.1f fps) | %s", elapsed, P.frames, P.frames / elapsed, table.concat(parts, " | "))
+	end
+	P.frames, P.start = 0, now
+end
+
+-- One-time developer probe (profile mode only): which fields does the game's
+-- GetRoleTierNPCs return for crew members? Looking for a gender field.
+local function probePersons()
+	local ffi = require("ffi")
+	local C = ffi.C
+	local n = C.GetNumAllFactionShips("player")
+	local buf = ffi.new("UniverseID[?]", n)
+	n = C.GetAllFactionShips(buf, n, "player")
+	local roles = { "service", "marine" }
+	local found = {}
+	for i = 0, n - 1 do
+		local ship = ConvertStringTo64Bit(tostring(buf[i]))
+		for _, role in ipairs(roles) do
+			if not found[role] then
+				for level = 0, 15 do
+					local ok, persons = pcall(GetRoleTierNPCs, ship, role, level)
+					if ok and type(persons) == "table" and persons[1] then
+						local fields = {}
+						for k, v in pairs(persons[1]) do
+							table.insert(fields, tostring(k) .. "=" .. tostring(v))
+						end
+						table.sort(fields)
+						U.log("Probe", "%s on %s: %s", role, tostring(GetComponentData(ship, "name")), table.concat(fields, ", "))
+						found[role] = true
+						break
+					end
+				end
+			end
+		end
+		if found.service and found.marine then
+			break
+		end
+	end
+	if not (found.service and found.marine) then
+		U.log("Probe", "crew probe: service %s, marine %s (no person found)", tostring(found.service), tostring(found.marine))
+	end
+end
+
+local function tick()
+	if not P.probed then
+		P.probed = true
+		local ok, err = pcall(probePersons)
+		if not ok then
+			U.log("Probe", "crew probe failed: %s", tostring(err))
+		end
+	end
+	local f = frameStamp()
+	if f ~= P.lastframe then
+		P.frames = P.frames + 1
+		P.lastframe = f
+	end
+	local now = GetCurRealTime()
+	if not P.start then
+		P.start = now
+	elseif (now - P.start) >= REPORT_EVERY then
+		report(now)
+	end
+end
+
+local function account(name, t0, ...)
+	local s = P.sections[name]
+	if P.clock then
+		local dt = P.clock() - t0
+		s.time = s.time + dt
+		if dt > s.max then
+			s.max = dt
+		end
+	end
+	s.calls = s.calls + 1
+	tick()
+	return ...
+end
+
+function U.prof(name, fn)
+	if not U.settings.profile or type(fn) ~= "function" then
+		return fn
+	end
+	if not P.clockinfo then
+		P.clock, P.clockinfo = pickClock()
+		U.log("Profile", "profiler on, clock: %s", P.clockinfo)
+	end
+	if not P.sections[name] then
+		P.sections[name] = { time = 0, calls = 0, max = 0 }
+		table.insert(P.order, name)
+	end
+	return function (...)
+		local t0 = P.clock and P.clock() or 0
+		return account(name, t0, fn(...))
 	end
 end
 

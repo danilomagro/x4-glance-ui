@@ -120,6 +120,9 @@ local function isPropertyTable(_, properties)
 	return (type(properties) == "table") and properties.multiSelect
 end
 
+orderQueueLine = U.prof("trade.queue", orderQueueLine)
+decoratePropertyOwned = U.prof("trade.build", decoratePropertyOwned)
+
 local function patchMapMenu(menu)
 	if menu.__glanceuiTradeGlancePatched then
 		return

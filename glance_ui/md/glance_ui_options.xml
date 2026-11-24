@@ -3,7 +3,9 @@
   Glance UI: in-game options page.
 
   Adds a "Glance UI" page to Settings > Extension Options, built with the
-  Simple Menu API of SirNukes Mod Support APIs. Without that mod this script
+  Simple Menu API of SirNukes Mod Support APIs. The main page lists the
+  modules by category, one link each ("(off)" when disabled); every module
+  has its own private page with its options. Without that mod this script
   stays idle and ui/settings.lua is used as is.
 
   Data flow:
@@ -44,6 +46,78 @@
             $columns = 2,
             $onOpen  = Build_Menu,
             ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_readout',
+            $title   = 'Glance UI: Shield &amp; Hull Readout',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_idle',
+            $title   = 'Glance UI: Idle Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_trade',
+            $title   = 'Glance UI: Trade &amp; Mining Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_distance',
+            $title   = 'Glance UI: Distance Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_expand',
+            $title   = 'Glance UI: Full Expand',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_agent',
+            $title   = 'Glance UI: Agent Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_personnel',
+            $title   = 'Glance UI: Personnel Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_savelist',
+            $title   = 'Glance UI: Compact Save List',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
       </actions>
     </cue>
 
@@ -67,176 +141,51 @@
         </do_if>
         <do_else>
 
-        <!-- Shield & Hull Readout -->
-        <set_value name="$title" exact="'Shield &amp; Hull Readout'"/>
+        <!-- Main page: one link per module, grouped; options live on the module pages. -->
+        <set_value name="$title" exact="'Map'"/>
         <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'shield_hull_readout__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'Shield/hull percentages next to the bars in the map Property Owned list.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'shield_hull_readout__display_mode'"/>
-        <set_value name="$label" exact="'Display'"/>
-        <set_value name="$tip" exact="'One number (hull if damaged, otherwise shield) or both numbers.'"/>
-        <set_value name="$options" exact="[
-          table[$value = 'single', $text = 'Single number'],
-          table[$value = 'both',   $text = 'Shield and hull'],
-          ]"/>
-        <include_actions ref="Add_Dropdown"/>
-        <set_value name="$key" exact="'shield_hull_readout__both_order'"/>
-        <set_value name="$label" exact="'Order of the two numbers'"/>
-        <set_value name="$tip" exact="'Only for Shield and hull: which number comes first.'"/>
-        <set_value name="$options" exact="[
-          table[$value = 'hull_first',   $text = 'Hull, then shield'],
-          table[$value = 'shield_first', $text = 'Shield, then hull'],
-          ]"/>
-        <include_actions ref="Add_Dropdown"/>
-        <set_value name="$key" exact="'shield_hull_readout__color_style'"/>
-        <set_value name="$label" exact="'Colour style'"/>
-        <set_value name="$tip" exact="'Steps: fixed colours with thresholds. Gradient: colours blend smoothly as shield and hull drop.'"/>
-        <set_value name="$options" exact="[
-          table[$value = 'steps',    $text = 'Steps'],
-          table[$value = 'gradient', $text = 'Gradient'],
-          ]"/>
-        <include_actions ref="Add_Dropdown"/>
-        <set_value name="$key" exact="'shield_hull_readout__attack_window'"/>
-        <set_value name="$label" exact="'Under attack blink'"/>
-        <set_value name="$tip" exact="'Seconds a ship keeps blinking red after its last loss of shield or hull.'"/>
-        <set_value name="$min" exact="3"/>
-        <set_value name="$max" exact="60"/>
-        <set_value name="$suffix" exact="' s'"/>
-        <include_actions ref="Add_Slider"/>
-        <set_value name="$key" exact="'shield_hull_readout__group_summary'"/>
-        <set_value name="$label" exact="'Summary on collapsed fleets and stations'"/>
-        <set_value name="$tip" exact="'A closed fleet or station shows the worst status of all its subordinates.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'shield_hull_readout__font_size'"/>
-        <set_value name="$label" exact="'Font size'"/>
-        <set_value name="$tip" exact="'Size of the numbers. The list itself uses 9.'"/>
-        <set_value name="$min" exact="6"/>
-        <set_value name="$max" exact="10"/>
-        <set_value name="$suffix" exact="''"/>
-        <include_actions ref="Add_Slider"/>
-
-        <!-- Compact Save List -->
-        <set_value name="$title" exact="'Compact Save List'"/>
+        <set_value name="$linktext" exact="'Shield &amp; Hull Readout'"/>
+        <do_if value="not (@$S.$shield_hull_readout__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_readout']"/>
+        <set_value name="$linktext" exact="'Idle Glance'"/>
+        <do_if value="not (@$S.$idle_glance__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_idle']"/>
+        <set_value name="$linktext" exact="'Trade &amp; Mining Glance'"/>
+        <do_if value="not ((@$S.$trade_glance__enabled == 1) or (@$S.$mining_glance__enabled == 1))">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_trade']"/>
+        <set_value name="$linktext" exact="'Distance Glance'"/>
+        <do_if value="not (@$S.$distance_glance__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_distance']"/>
+        <set_value name="$linktext" exact="'Full Expand'"/>
+        <do_if value="not (@$S.$full_expand__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_expand']"/>
+        <set_value name="$title" exact="'Menus'"/>
         <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'compact_save_list__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'Modified savegames take one row instead of two in the Load and Save menus.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'compact_save_list__indicator'"/>
-        <set_value name="$label" exact="'Indicator'"/>
-        <set_value name="$tip" exact="'How a modified savegame is marked.'"/>
-        <set_value name="$options" exact="[
-          table[$value = 'letter', $text = 'Letter'],
-          table[$value = 'icon',   $text = 'Icon'],
-          table[$value = 'color',  $text = 'Coloured name'],
-          ]"/>
-        <include_actions ref="Add_Dropdown"/>
-        <set_value name="$key" exact="'compact_save_list__position'"/>
-        <set_value name="$label" exact="'Position'"/>
-        <set_value name="$tip" exact="'Where the letter or icon goes.'"/>
-        <set_value name="$options" exact="[
-          table[$value = 'date', $text = 'Before the date'],
-          table[$value = 'name', $text = 'Before the name'],
-          ]"/>
-        <include_actions ref="Add_Dropdown"/>
-        <set_value name="$key" exact="'compact_save_list__color'"/>
-        <set_value name="$label" exact="'Colour'"/>
-        <set_value name="$tip" exact="'Colour of the indicator.'"/>
-        <include_actions ref="Set_Color_Options"/>
-        <include_actions ref="Add_Dropdown"/>
-
-        <!-- Trade Glance -->
-        <set_value name="$title" exact="'Trade Glance'"/>
-        <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'trade_glance__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'Show what traders are going to buy or sell.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'trade_glance__order_queue'"/>
-        <set_value name="$label" exact="'In the order queue'"/>
-        <set_value name="$tip" exact="'Map > Information > Behaviour: ware next to each Execute Trade order.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'trade_glance__property_tooltip'"/>
-        <set_value name="$label" exact="'In Property Owned tooltips'"/>
-        <set_value name="$tip" exact="'Map > Property Owned: next trade in the mouse-over of ship rows.'"/>
-        <include_actions ref="Add_CheckBox"/>
-
-        <!-- Mining Glance -->
-        <set_value name="$title" exact="'Mining Glance'"/>
-        <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'mining_glance__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'Show what miners are going to mine.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'mining_glance__order_queue'"/>
-        <set_value name="$label" exact="'In the order queue'"/>
-        <set_value name="$tip" exact="'Map > Information > Behaviour: resource next to each mining order.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'mining_glance__property_tooltip'"/>
-        <set_value name="$label" exact="'In Property Owned tooltips'"/>
-        <set_value name="$tip" exact="'Map > Property Owned: resource in the mouse-over of ship rows.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'mining_glance__max_basket_wares'"/>
-        <set_value name="$label" exact="'Resources listed for auto-mining'"/>
-        <set_value name="$tip" exact="'Automatic routines can mine several resources: show at most this many names.'"/>
-        <set_value name="$min" exact="1"/>
-        <set_value name="$max" exact="8"/>
-        <set_value name="$suffix" exact="''"/>
-        <include_actions ref="Add_Slider"/>
-
-        <!-- Idle Glance -->
-        <set_value name="$title" exact="'Idle Glance'"/>
-        <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'idle_glance__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'Mark ships that are not earning in the Property Owned list.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'idle_glance__failed_orders'"/>
-        <set_value name="$label" exact="'Ships with failed orders'"/>
-        <set_value name="$tip" exact="'Orange warning icon until you clear the failure in the Behaviour panel.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'idle_glance__idle_ships'"/>
-        <set_value name="$label" exact="'Ships without orders'"/>
-        <set_value name="$tip" exact="'Grey hourglass for ships with no orders.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'idle_glance__ignore_hold_position'"/>
-        <set_value name="$label" exact="'Ignore ships on Hold Position'"/>
-        <set_value name="$tip" exact="'Do not mark ships parked on purpose.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'idle_glance__group_summary'"/>
-        <set_value name="$label" exact="'Summary on collapsed fleets and stations'"/>
-        <set_value name="$tip" exact="'A closed fleet or station is marked when one of its ships is.'"/>
-        <include_actions ref="Add_CheckBox"/>
-
-        <!-- Distance Glance -->
-        <set_value name="$title" exact="'Distance Glance'"/>
-        <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'distance_glance__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'On the map, with your ships selected: distance from them to the point under the mouse cursor (same sector).'"/>
-        <include_actions ref="Add_CheckBox"/>
-
-        <!-- Agent Glance -->
-        <set_value name="$title" exact="'Agent Glance'"/>
-        <include_actions ref="Add_Header"/>
-        <set_value name="$key" exact="'agent_glance__enabled'"/>
-        <set_value name="$label" exact="'Enabled'"/>
-        <set_value name="$tip" exact="'Diplomacy Agent Actions list on one screen, without scrolling.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'agent_glance__short_descriptions'"/>
-        <set_value name="$label" exact="'Short descriptions'"/>
-        <set_value name="$tip" exact="'One-line summaries; the full description moves into the mouse-over.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'agent_glance__compact_rows'"/>
-        <set_value name="$label" exact="'Compact rows'"/>
-        <set_value name="$tip" exact="'Slightly lower action rows.'"/>
-        <include_actions ref="Add_CheckBox"/>
-        <set_value name="$key" exact="'agent_glance__hide_intro'"/>
-        <set_value name="$label" exact="'Introduction in the mouse-over'"/>
-        <set_value name="$tip" exact="'The paragraph at the top moves into the mouse-over of Your level of influence.'"/>
-        <include_actions ref="Add_CheckBox"/>
+        <set_value name="$linktext" exact="'Agent Glance'"/>
+        <do_if value="not (@$S.$agent_glance__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_agent']"/>
+        <set_value name="$linktext" exact="'Personnel Glance'"/>
+        <do_if value="not (@$S.$personnel_glance__highlight != 'off')">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_personnel']"/>
+        <set_value name="$linktext" exact="'Compact Save List'"/>
+        <do_if value="not (@$S.$compact_save_list__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_savelist']"/>
 
         <!-- Reset -->
         <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row" param="table[$selectable = false]"/>
@@ -249,6 +198,221 @@
           $onClick = On_Reset,
           ]"/>
         </do_else>
+      </actions>
+    </cue>
+
+    <!-- ===================== Module pages ===================== -->
+    <!-- One private options page per module, linked from the main page. -->
+
+    <cue name="Build_Module_Page" instantiate="true" namespace="this">
+      <conditions>
+        <event_cue_signalled/>
+      </conditions>
+      <actions>
+        <set_value name="$S" exact="@player.entity.$GlanceUI_Settings"/>
+        <set_value name="$page" exact="event.param.$id"/>
+        <do_if value="typeof $S != datatype.table">
+          <signal_cue_instantly cue="md.Simple_Menu_API.Add_Row" param="table[$selectable = false]"/>
+          <signal_cue_instantly cue="md.Simple_Menu_API.Make_Text" param="table[
+            $col = 1, $colSpan = 2,
+            $text = 'Settings are not available yet. Close this page and open it again in a moment.',
+            $wordwrap = true,
+            ]"/>
+          <raise_lua_event name="'GlanceUI.Sync'"/>
+        </do_if>
+        <do_elseif value="$page == 'glance_ui_readout'">
+          <set_value name="$key" exact="'shield_hull_readout__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Shield/hull percentages next to the bars in the map Property Owned list.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'shield_hull_readout__display_mode'"/>
+          <set_value name="$label" exact="'Display'"/>
+          <set_value name="$tip" exact="'One number (hull if damaged, otherwise shield) or both numbers.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'single', $text = 'Single number'],
+            table[$value = 'both',   $text = 'Shield and hull'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'shield_hull_readout__both_order'"/>
+          <set_value name="$label" exact="'Order of the two numbers'"/>
+          <set_value name="$tip" exact="'Only for Shield and hull: which number comes first.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'hull_first',   $text = 'Hull, then shield'],
+            table[$value = 'shield_first', $text = 'Shield, then hull'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'shield_hull_readout__color_style'"/>
+          <set_value name="$label" exact="'Colour style'"/>
+          <set_value name="$tip" exact="'Steps: fixed colours with thresholds. Gradient: colours blend smoothly as shield and hull drop.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'steps',    $text = 'Steps'],
+            table[$value = 'gradient', $text = 'Gradient'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'shield_hull_readout__attack_window'"/>
+          <set_value name="$label" exact="'Under attack blink'"/>
+          <set_value name="$tip" exact="'Seconds a ship keeps blinking red after its last loss of shield or hull.'"/>
+          <set_value name="$min" exact="3"/>
+          <set_value name="$max" exact="60"/>
+          <set_value name="$suffix" exact="' s'"/>
+          <include_actions ref="Add_Slider"/>
+          <set_value name="$key" exact="'shield_hull_readout__group_summary'"/>
+          <set_value name="$label" exact="'Summary on collapsed fleets and stations'"/>
+          <set_value name="$tip" exact="'A closed fleet or station shows the worst status of all its subordinates.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'shield_hull_readout__font_size'"/>
+          <set_value name="$label" exact="'Font size'"/>
+          <set_value name="$tip" exact="'Size of the numbers. The list itself uses 9.'"/>
+          <set_value name="$min" exact="6"/>
+          <set_value name="$max" exact="10"/>
+          <set_value name="$suffix" exact="''"/>
+          <include_actions ref="Add_Slider"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_idle'">
+          <set_value name="$key" exact="'idle_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Mark ships that are not earning in the Property Owned list.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'idle_glance__failed_orders'"/>
+          <set_value name="$label" exact="'Ships with failed orders'"/>
+          <set_value name="$tip" exact="'Orange warning icon until you clear the failure in the Behaviour panel.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'idle_glance__idle_ships'"/>
+          <set_value name="$label" exact="'Ships without orders'"/>
+          <set_value name="$tip" exact="'Grey hourglass for ships with no orders.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'idle_glance__ignore_hold_position'"/>
+          <set_value name="$label" exact="'Ignore ships on Hold Position'"/>
+          <set_value name="$tip" exact="'Do not mark ships parked on purpose.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'idle_glance__group_summary'"/>
+          <set_value name="$label" exact="'Summary on collapsed fleets and stations'"/>
+          <set_value name="$tip" exact="'A closed fleet or station is marked when one of its ships is.'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_trade'">
+          <set_value name="$title" exact="'Trade Glance'"/>
+          <include_actions ref="Add_Header"/>
+          <set_value name="$key" exact="'trade_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Show what traders are going to buy or sell.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'trade_glance__order_queue'"/>
+          <set_value name="$label" exact="'In the order queue'"/>
+          <set_value name="$tip" exact="'Map > Information > Behaviour: ware next to each Execute Trade order.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'trade_glance__property_tooltip'"/>
+          <set_value name="$label" exact="'In Property Owned tooltips'"/>
+          <set_value name="$tip" exact="'Map > Property Owned: next trade in the mouse-over of ship rows.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$title" exact="'Mining Glance'"/>
+          <include_actions ref="Add_Header"/>
+          <set_value name="$key" exact="'mining_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Show what miners are going to mine.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'mining_glance__order_queue'"/>
+          <set_value name="$label" exact="'In the order queue'"/>
+          <set_value name="$tip" exact="'Map > Information > Behaviour: resource next to each mining order.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'mining_glance__property_tooltip'"/>
+          <set_value name="$label" exact="'In Property Owned tooltips'"/>
+          <set_value name="$tip" exact="'Map > Property Owned: resource in the mouse-over of ship rows.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'mining_glance__max_basket_wares'"/>
+          <set_value name="$label" exact="'Resources listed for auto-mining'"/>
+          <set_value name="$tip" exact="'Automatic routines can mine several resources: show at most this many names.'"/>
+          <set_value name="$min" exact="1"/>
+          <set_value name="$max" exact="8"/>
+          <set_value name="$suffix" exact="''"/>
+          <include_actions ref="Add_Slider"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_distance'">
+          <set_value name="$key" exact="'distance_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'On the map, with your ships selected: distance from them to the point under the mouse cursor (same sector).'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_expand'">
+          <set_value name="$key" exact="'full_expand__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Property Owned: opening a station or fleet opens every level below it at once.'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_agent'">
+          <set_value name="$key" exact="'agent_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Diplomacy Agent Actions list on one screen, without scrolling.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__short_descriptions'"/>
+          <set_value name="$label" exact="'Short descriptions'"/>
+          <set_value name="$tip" exact="'One-line summaries; the full description moves into the mouse-over.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__compact_rows'"/>
+          <set_value name="$label" exact="'Compact rows'"/>
+          <set_value name="$tip" exact="'Slightly lower action rows.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__hide_intro'"/>
+          <set_value name="$label" exact="'Introduction in the mouse-over'"/>
+          <set_value name="$tip" exact="'The paragraph at the top moves into the mouse-over of Your level of influence.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__compact_factions'"/>
+          <set_value name="$label" exact="'Compact faction list'"/>
+          <set_value name="$tip" exact="'Slightly lower rows in Factions and Relations.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__sort_by_relation'"/>
+          <set_value name="$label" exact="'Factions sorted by relation'"/>
+          <set_value name="$tip" exact="'Factions and Relations opens sorted by relation, best first. Your own choice is kept until the next game load.'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_personnel'">
+          <set_value name="$key" exact="'personnel_glance__highlight'"/>
+          <set_value name="$label" exact="'Highlight'"/>
+          <set_value name="$tip" exact="'Personnel Management: names tinted by gender, women pink and men light blue.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'both',  $text = 'Women and men'],
+            table[$value = 'women', $text = 'Women'],
+            table[$value = 'men',   $text = 'Men'],
+            table[$value = 'off',   $text = 'Off'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'personnel_glance__letters'"/>
+          <set_value name="$label" exact="'F / M before the name'"/>
+          <set_value name="$tip" exact="'An F or M before the highlighted names, readable without colours.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'personnel_glance__filter'"/>
+          <set_value name="$label" exact="'Show filter in Personnel Management'"/>
+          <set_value name="$tip" exact="'A dropdown next to Display skill for role: all genders, women only or men only.'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_savelist'">
+          <set_value name="$key" exact="'compact_save_list__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Modified savegames take one row instead of two in the Load and Save menus.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'compact_save_list__indicator'"/>
+          <set_value name="$label" exact="'Indicator'"/>
+          <set_value name="$tip" exact="'How a modified savegame is marked.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'letter', $text = 'Letter'],
+            table[$value = 'icon',   $text = 'Icon'],
+            table[$value = 'color',  $text = 'Coloured name'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'compact_save_list__position'"/>
+          <set_value name="$label" exact="'Position'"/>
+          <set_value name="$tip" exact="'Where the letter or icon goes.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'date', $text = 'Before the date'],
+            table[$value = 'name', $text = 'Before the name'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'compact_save_list__color'"/>
+          <set_value name="$label" exact="'Colour'"/>
+          <set_value name="$tip" exact="'Colour of the indicator.'"/>
+          <include_actions ref="Set_Color_Options"/>
+          <include_actions ref="Add_Dropdown"/>
+        </do_elseif>
       </actions>
     </cue>
 

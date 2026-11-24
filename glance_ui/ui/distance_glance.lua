@@ -181,6 +181,8 @@ local function update(menu)
 	end
 end
 
+update = U.prof("distance", update)
+
 local function patchMapMenu(menu)
 	local original = menu.onUpdate
 	menu.onUpdate = function (...)

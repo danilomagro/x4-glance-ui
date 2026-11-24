@@ -196,6 +196,8 @@ local function isPropertyTable(_, properties)
 	return (type(properties) == "table") and properties.multiSelect
 end
 
+decoratePropertyOwned = U.prof("idle.build", decoratePropertyOwned)
+
 local function patchMapMenu(menu)
 	if menu.__glanceuiIdleGlancePatched then
 		return

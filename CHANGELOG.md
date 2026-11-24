@@ -1,5 +1,12 @@
 # Glance UI changelog
 
+## 1.04 (2026-11-24)
+- New module, **Personnel Glance**: names tinted by gender (women pink, men light blue, a small grey F/M for colour-blind players) in Personnel Management and in the Crew tab of ships and stations, for captains, managers, ship traders, crew and marines; a "Show: all genders / women only / men only" filter in Personnel Management. Idea from LynxCDMX on Nexus Mods.
+- New module, **Full Expand**: in Property Owned, opening a station or fleet opens every level below it at once. Prompted by the X4 Discord.
+- Agent Glance: Factions and Relations gets slightly lower rows (all factions fit without scrolling) and opens sorted by relation, best first.
+- Options page reorganised: a short main page with one line per module, grouped by category, and a page for each module's options.
+- Compatibility note: not fully compatible with MUIO (it rebuilds Property Owned, so Readout and Idle can't show there).
+
 ## 1.03 (2026-11-22)
 - New module, **Distance Glance**: on the map, with your ships selected, the distance from them to the point under the mouse cursor (same sector).
 - New module, **Agent Glance**: the diplomacy Agent Actions list fits on one screen, with one-line summaries (full text in the mouse-over), slightly lower rows and the introduction moved into a mouse-over.

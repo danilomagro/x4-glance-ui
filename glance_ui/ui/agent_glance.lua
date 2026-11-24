@@ -9,7 +9,9 @@
 --     cut to one line, with the full text in the mouse-over);
 --   * compact rows: action rows 34 px high instead of 40;
 --   * the introduction paragraph moves into the mouse-over of "Your level of
---     influence".
+--     influence";
+--   * the faction list (Diplomacy > Factions and Relations) gets the same
+--     34 px rows and opens sorted by relation, best first.
 -- Only the layout of the list changes: actions, agents and missions work as
 -- in the base game.
 --
@@ -32,6 +34,8 @@ local S = U.moduleSettings("agent_glance", {
 	short_descriptions = true,
 	compact_rows = true,
 	hide_intro = true,
+	compact_factions = true,
+	sort_by_relation = true,
 })
 
 local ROW_HEIGHT = 34		-- vanilla: 40 (config.factionIconHeight)
@@ -148,6 +152,72 @@ local function decorate(menu, originals)
 	end
 end
 
+decorate = U.prof("agent.build", decorate)
+
+-- Faction list: rows 34 px high instead of 40 (icon smaller, both text lines
+-- closer together). menu.createFactions is not stored anywhere, so the table
+-- is found among the frame's tables by its "faction" rows.
+local FACTION_NAME_Y = -14		-- vanilla: -40 / 2 + 4 = -16
+local FACTION_DESC_Y = 3		-- vanilla: 4
+
+local function compactFactions(frame)
+	for _, ftable in ipairs(frame.content or {}) do
+		if type(ftable) == "table" and type(ftable.rows) == "table" then
+			for _, row in ipairs(ftable.rows) do
+				local rowdata = row.rowdata
+				if type(rowdata) == "table" and rowdata[1] == "faction" then
+					local icon, name, relation = row[1], row[2], row[4]
+					if icon and icon.type == "icon" then
+						icon.properties.height = ROW_HEIGHT
+						icon.properties.width = ROW_HEIGHT
+						icon.properties.x = (icon.properties.x or 0) + 3
+					end
+					if name and name.type == "icon" then
+						if type(name.properties.text) == "table" then
+							name.properties.text.y = FACTION_NAME_Y
+						end
+						if type(name.properties.text2) == "table" then
+							name.properties.text2.y = FACTION_DESC_Y
+						end
+					end
+					if relation and relation.type == "icon" and type(relation.properties.text) == "table" then
+						relation.properties.text.y = FACTION_NAME_Y
+					end
+				end
+			end
+		end
+	end
+end
+
+compactFactions = U.prof("factions.build", compactFactions)
+
+local sortApplied = false
+
+local function patchFactionList(menu)
+	local original = menu.createFactions
+	menu.createFactions = function (frame, ...)
+		-- first opening after a game load: sort by relation, best first (the
+		-- game's own "Relation" sorting). Any choice made afterwards is kept.
+		if not sortApplied then
+			sortApplied = true
+			if S.enabled and S.sort_by_relation and type(menu.factionData) == "table" and menu.factionData.sorter == "default" then
+				menu.factionData.sorter = "relation"
+			end
+		end
+		local results = { pcall(original, frame, ...) }
+		if not results[1] then
+			error(results[2], 0)
+		end
+		if S.enabled and S.compact_factions then
+			local ok, err = pcall(compactFactions, frame)
+			if not ok then
+				U.log(MODULE, "faction list failed: %s", tostring(err))
+			end
+		end
+		return U.unpackResults(results)
+	end
+end
+
 local function patchDiplomacyMenu(menu)
 	local original = menu.createEmbassy
 	menu.createEmbassy = function (frame, tableProperties, ...)
@@ -204,6 +274,11 @@ local function init()
 		return
 	end
 	patchDiplomacyMenu(menu)
+	if type(menu.createFactions) == "function" then
+		patchFactionList(menu)
+	else
+		U.log(MODULE, "menu.createFactions missing (game version changed?), faction list unchanged")
+	end
 	U.debugLog(MODULE, "loaded")
 end
 

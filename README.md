@@ -10,13 +10,13 @@
 
 ![Property Owned with Glance UI](assets/property_owned.png)
 
-**Status: 1.03**, on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3840144181) and [Nexus Mods](https://www.nexusmods.com/x4foundations/mods/2612). Pure Lua UI plus one Mission Director script: no DLLs, no changes to game data, savegame safe.
+**Status: 1.04**, on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3840144181) and [Nexus Mods](https://www.nexusmods.com/x4foundations/mods/2612). Pure Lua UI plus two small Mission Director scripts: no DLLs, no changes to game data, savegame safe.
 
 ---
 
 ## What it does
 
-Seven independent modules, each one can be switched off.
+Nine independent modules, each one can be switched off.
 
 | Module | Where | What you see |
 |---|---|---|
@@ -26,7 +26,9 @@ Seven independent modules, each one can be switched off.
 | **Mining Glance** | Order queue, Property Owned tooltips | What a miner is mining (*Mine Ore*, *Mining (auto): Ore, Silicon, Ice*). |
 | **Idle Glance** | Property Owned | Ships that are not earning get a mark in front of their name: failed order (with the reason in the tooltip) or no orders at all. |
 | **Distance Glance** | Map | With your ships selected, the distance to the point under the mouse cursor appears next to it (*83 km*), on objects and in empty space. |
-| **Agent Glance** | Diplomacy > Agent Actions | The list fits on one screen: one-line summaries (full text in the tooltip), slightly lower rows, the introduction moved into a tooltip. |
+| **Full Expand** | Map > Property Owned | Opening a station or fleet opens every level below it at once, instead of one level per click. |
+| **Agent Glance** | Diplomacy > Agent Actions, Factions and Relations | The Agent Actions list fits on one screen: one-line summaries (full text in the tooltip), slightly lower rows, the introduction moved into a tooltip. Factions and Relations gets lower rows too and opens sorted by relation. |
+| **Personnel Glance** | Personnel Management, ship/station Crew tab | Names tinted by gender (women pink, men light blue, a grey F/M for colour-blind players) for captains, managers, traders, crew and marines, plus a *Show: all / women / men* filter. |
 
 All options live in **Settings > Extension Options > Glance UI** (needs [SirNukes Mod Support APIs](https://steamcommunity.com/sharedfiles/filedetails/?id=2042901274); without it the defaults apply).
 
@@ -35,6 +37,7 @@ All options live in **Settings > Extension Options > Glance UI** (needs [SirNuke
 | ![Collapsed fleets](assets/collapsed_summary.png) | ![Shield and hull](assets/shield_and_hull.png) |
 | ![Compact save list](assets/compact_save_list.png) | ![Options page](assets/options_page.png) |
 | ![Distance Glance](assets/distance_glance.png) | ![Agent Glance](assets/agent_glance.png) |
+| ![Personnel Management](assets/personnel_management.png) | ![Crew tab](assets/crew_tab.png) |
 
 ---
 
@@ -58,8 +61,11 @@ The game's UI is Lua (Egosoft's `ego_detailmonitor`, `ego_gameoptions` and helpe
 - **Idle Glance** reads the order queue, the default order and the order failures (`C.GetOrderFailures`) of every player ship.
 - **Distance Glance** wraps the map's `menu.onUpdate`. Four times a second it reads the object under the cursor (`GetPickedMapComponent`) or the point a "fly here" order would use (`GetMapPositionOnEcliptic2`), measures from the selected ships (same sector) and shows the result with `SetMouseOverOverride`, the mechanism the game itself uses for the plot price while placing a station. It stays silent in special map modes and while a context menu is open.
 - **Agent Glance** wraps the diplomacy menu's `menu.createEmbassy`: while the list is built, each action's short description is swapped for a one-line summary (only when the game text is the English one), then the rows are made slightly lower and the original text goes into the tooltip.
+- **Full Expand** wraps the map's `menu.buttonExtendProperty` (the "+"/"-" handler). The game already keeps every listed object's subordinates in `menu.infoTableData[instance].subordinates`, keyed like the buttons (`tostring(component)` or `fleetunit:<id>`); the wrapper walks that tree and opens (or closes) every level below at once.
+- **Agent Glance** also wraps `menu.createFactions`: smaller icons and closer text lines, and the first opening after a load switches the game's sorter to "relation".
+- **Personnel Glance** wraps `PlayerInfoMenu.createPersonnelInfo` / `getEmployeeList` and the map's `menu.setupCrewInfoSubmenuRows`. Captains, managers and traders are real NPCs: `GetComponentData(npc, "isfemale")`. Service crew and marines are NPC templates whose gender Lua can't read, so a Mission Director script (`md/glance_ui_personnel.xml`) walks `$ship.people.list`, collects the seeds of the female ones (`npctemplateentry.isfemale`, `.seed`) into a player blackboard list and raises a Lua event; Lua matches them with the seeds it gets from `GetRoleTierNPCs`. The *Show* filter runs right after the game's own search filter, before pagination, so page count, search and sorting stay correct.
 - **Compact Save List** wraps `menu.addSavegameRow` and draws the "Modified" flag as a single mark instead of a second line.
-- **Settings** are owned by Lua and saved in the player profile (`ui.xml` saved variable). The options page is a Mission Director script built on SirNukes' Simple Menu API; it talks to Lua through the NPC blackboard and `raise_lua_event`.
+- **Settings** are owned by Lua and saved in the player profile (`ui.xml` saved variable). The options page is a Mission Director script built on SirNukes' Simple Menu API (a short main page with one link per module, plus one private page per module); it talks to Lua through the NPC blackboard and `raise_lua_event`.
 
 The hooks keep the original function names, so the mod works with and without kuertee's UI Extensions.
 
@@ -69,12 +75,13 @@ The hooks keep the original function names, so the mod works with and without ku
 
 ```
 glance_ui/                  the extension, exactly as it goes into X4 Foundations\extensions
-  content.xml               id, version (103 = 1.03), dependencies
+  content.xml               id, version (104 = 1.04), dependencies
   ui.xml                    Lua addon declaration and saved variable
   ui/settings.lua           defaults (also editable by hand on manual installs)
   ui/core.lua               settings store, shared helpers, events
   ui/<module>.lua           one file per module
   md/glance_ui_options.xml  in-game options page (Mission Director)
+  md/glance_ui_personnel.xml gender of crew and marines for Personnel Glance
   README.txt                player documentation and changelog
 assets/                     screenshots for this README
 CHANGELOG.md
