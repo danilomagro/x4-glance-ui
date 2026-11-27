@@ -1,4 +1,4 @@
-Glance UI 1.04 for X4: Foundations 9.00
+Glance UI 1.05 for X4: Foundations 9.00
 =========================================
 
 Small interface tweaks that show what matters at a glance and waste no space.
@@ -64,6 +64,25 @@ Full Expand
   level per click. Closing it closes the levels below too. The list still
   starts closed, as in the base game.
 
+Power Glance
+  Map > Property Owned: a "gear score" on each fleet leader's row,
+  "ATK 9.8k  DEF 677k". ATK is the damage per second the whole fleet keeps
+  putting on one target once weapons are hot (MW, best facing of each ship,
+  main guns and turrets); DEF is hull + shield of all its ships (MJ). The
+  mouse-over has the breakdown (guns and turrets, hull and shield) and the
+  burst value, the peak before overheating with missiles included. Options:
+  burst instead of sustained on the row, DEF from current hull and shield,
+  missiles in ATK, and a combined PWR number. Drones, laser towers and
+  ships in internal storage are left out.
+
+Storage Glance
+  Map > Property Owned: ships parked in internal storage stop cluttering
+  the list. Stored ships without a commander move out of Unassigned Ships
+  into an "In Storage (N)" section at the bottom, closed by default; stored
+  ships are shown dimmed, with "In internal storage at <carrier or
+  station>" in the mouse-over. Idle Glance does not mark them as idle and
+  Power Glance does not count them. Options: grouped, only dimmed, or off.
+
 Distance Glance
   On the map, with one or more of your ships selected, the text next to the
   mouse cursor shows how far the point under it is: "850 m", "4.7 km",
@@ -82,6 +101,11 @@ Agent Glance
   Diplomacy > Factions and Relations gets the same slightly lower rows and
   opens sorted by relation, best first (your own choice of sorting is kept
   until the next game load).
+  Agent ranks and skills show their place on the ladder wherever the game
+  names them: "Handler 5/6", "Proficient 4/6" (agent details, agent choice
+  in actions and events, mission reports, recommended experience). The
+  mouse-over of the agent list and of the agent details shows the whole
+  ladder and how much experience the next step needs.
 
 Personnel Glance
   Player Info > Personnel Management and the Crew tab of ships and stations
@@ -143,6 +167,24 @@ options page and Personnel Glance, ignored once the mod is removed).
 
 
 CHANGELOG
+
+1.05 (2026-11-28)
+- Personnel Glance: crews of ships docked at stations or carriers were not
+  read, and part of the gender data was read with the wrong sign, so
+  some women showed up as men and the "Men only" page count
+  changed as ships docked and undocked. Reported by LynxCDMX on Nexus Mods.
+  People not read yet (just hired or moved) are no longer counted as men.
+- New module, Power Glance: ATK and DEF of each fleet on its leader row in
+  Property Owned (sustained damage on one target, hull + shield), with a
+  breakdown and the burst value in the mouse-over.
+- Distance Glance: hidden while the mouse is over a window (Property
+  Owned, Information, side bars), as the game's own map cursor is.
+- New module, Storage Glance: ships in internal storage are grouped in an
+  "In Storage" section at the bottom of Property Owned and shown dimmed;
+  Idle Glance and Power Glance leave them out.
+- Agent Glance: agent ranks and skills numbered on their ladder ("Handler
+  5/6", "Proficient 4/6"), with the whole ladder and the experience needed
+  for the next step in the mouse-over.
 
 1.04 (2026-11-24)
 - New module, Personnel Glance: names tinted by gender (women pink, men

@@ -71,6 +71,8 @@ U.choices = {
 	["compact_save_list.indicator"] = { letter = true, icon = true, color = true },
 	["compact_save_list.position"] = { date = true, name = true },
 	["personnel_glance.highlight"] = { both = true, women = true, men = true, off = true },
+	["power_glance.row_attack"] = { sustained = true, burst = true },
+	["storage_glance.mode"] = { grouped = true, dimmed = true, off = true },
 }
 
 local function isAllowed(module, key, value)
@@ -476,6 +478,11 @@ end
 -- Index of the order the ship is executing (1-based), at least 1.
 function U.currentOrderIdx(ship64)
 	return math.max(1, tonumber(C.GetOrderQueueCurrentIdx(ship64)) or 1)
+end
+
+-- True if the ship sits in an internal docking bay (internal storage).
+function U.isStored(ship64)
+	return GetComponentData(ship64, "isinternallystored") and true or false
 end
 
 -- Rows of the Property Owned table that show a ship: yields row, ship64.

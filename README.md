@@ -10,13 +10,13 @@
 
 ![Property Owned with Glance UI](assets/property_owned.png)
 
-**Status: 1.04**, on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3840144181) and [Nexus Mods](https://www.nexusmods.com/x4foundations/mods/2612). Pure Lua UI plus two small Mission Director scripts: no DLLs, no changes to game data, savegame safe.
+**Status: 1.05**, on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3840144181) and [Nexus Mods](https://www.nexusmods.com/x4foundations/mods/2612). Pure Lua UI plus two small Mission Director scripts: no DLLs, no changes to game data, savegame safe.
 
 ---
 
 ## What it does
 
-Nine independent modules, each one can be switched off.
+Eleven independent modules, each one can be switched off.
 
 | Module | Where | What you see |
 |---|---|---|
@@ -27,7 +27,9 @@ Nine independent modules, each one can be switched off.
 | **Idle Glance** | Property Owned | Ships that are not earning get a mark in front of their name: failed order (with the reason in the tooltip) or no orders at all. |
 | **Distance Glance** | Map | With your ships selected, the distance to the point under the mouse cursor appears next to it (*83 km*), on objects and in empty space. |
 | **Full Expand** | Map > Property Owned | Opening a station or fleet opens every level below it at once, instead of one level per click. |
-| **Agent Glance** | Diplomacy > Agent Actions, Factions and Relations | The Agent Actions list fits on one screen: one-line summaries (full text in the tooltip), slightly lower rows, the introduction moved into a tooltip. Factions and Relations gets lower rows too and opens sorted by relation. |
+| **Power Glance** | Map > Property Owned | A fleet "gear score" on the leader's row, *ATK 8.4k  DEF 584k*: sustained damage on one target and hull + shield of all its ships, with the burst value in the tooltip. |
+| **Storage Glance** | Map > Property Owned | Ships parked in internal storage move into an *In Storage (N)* section at the bottom, closed by default, and are shown dimmed; Idle and Power Glance leave them out. |
+| **Agent Glance** | Diplomacy > Agent Actions, Factions and Relations | The Agent Actions list fits on one screen: one-line summaries (full text in the tooltip), slightly lower rows, the introduction moved into a tooltip. Factions and Relations gets lower rows too and opens sorted by relation. Agent ranks and skills are numbered (*Handler 5/6*), with the whole ladder in the tooltip. |
 | **Personnel Glance** | Personnel Management, ship/station Crew tab | Names tinted by gender (women pink, men light blue, a grey F/M for colour-blind players) for captains, managers, traders, crew and marines, plus a *Show: all / women / men* filter. |
 
 All options live in **Settings > Extension Options > Glance UI** (needs [SirNukes Mod Support APIs](https://steamcommunity.com/sharedfiles/filedetails/?id=2042901274); without it the defaults apply).
@@ -38,6 +40,7 @@ All options live in **Settings > Extension Options > Glance UI** (needs [SirNuke
 | ![Compact save list](assets/compact_save_list.png) | ![Options page](assets/options_page.png) |
 | ![Distance Glance](assets/distance_glance.png) | ![Agent Glance](assets/agent_glance.png) |
 | ![Personnel Management](assets/personnel_management.png) | ![Crew tab](assets/crew_tab.png) |
+| ![Power and Storage Glance](assets/power_and_storage.png) | ![Agent ranks](assets/agent_rank_ladder.png) |
 
 ---
 
@@ -62,8 +65,10 @@ The game's UI is Lua (Egosoft's `ego_detailmonitor`, `ego_gameoptions` and helpe
 - **Distance Glance** wraps the map's `menu.onUpdate`. Four times a second it reads the object under the cursor (`GetPickedMapComponent`) or the point a "fly here" order would use (`GetMapPositionOnEcliptic2`), measures from the selected ships (same sector) and shows the result with `SetMouseOverOverride`, the mechanism the game itself uses for the plot price while placing a station. It stays silent in special map modes and while a context menu is open.
 - **Agent Glance** wraps the diplomacy menu's `menu.createEmbassy`: while the list is built, each action's short description is swapped for a one-line summary (only when the game text is the English one), then the rows are made slightly lower and the original text goes into the tooltip.
 - **Full Expand** wraps the map's `menu.buttonExtendProperty` (the "+"/"-" handler). The game already keeps every listed object's subordinates in `menu.infoTableData[instance].subordinates`, keyed like the buttons (`tostring(component)` or `fleetunit:<id>`); the wrapper walks that tree and opens (or closes) every level below at once.
-- **Agent Glance** also wraps `menu.createFactions`: smaller icons and closer text lines, and the first opening after a load switches the game's sorter to "relation".
-- **Personnel Glance** wraps `PlayerInfoMenu.createPersonnelInfo` / `getEmployeeList` and the map's `menu.setupCrewInfoSubmenuRows`. Captains, managers and traders are real NPCs: `GetComponentData(npc, "isfemale")`. Service crew and marines are NPC templates whose gender Lua can't read, so a Mission Director script (`md/glance_ui_personnel.xml`) walks `$ship.people.list`, collects the seeds of the female ones (`npctemplateentry.isfemale`, `.seed`) into a player blackboard list and raises a Lua event; Lua matches them with the seeds it gets from `GetRoleTierNPCs`. The *Show* filter runs right after the game's own search filter, before pagination, so page count, search and sorting stay correct.
+- **Agent Glance** also wraps `menu.createFactions`: smaller icons and closer text lines, and the first opening after a load switches the game's sorter to "relation". For agent ranks it wraps `menu.getData` and numbers the rank and skill names the game stores (ladders from `libraries/diplomacy.xml`, names from the game's own text page, so they follow the game language); the agent list's status cell is built as an invisible icon so it can carry the rank on its second line.
+- **Power Glance** sums, over a fleet leader and all its subordinates, `C.GetDefensibleDPS` (the call behind the ship Info panel: best facing, weapons hot, turrets included; a second call without heat gives the burst value) and `hullmax + shieldmax`, cached for a few seconds, and appends the result to the leader row when it fits.
+- **Storage Glance** wraps `menu.createPropertySection` for the unassigned ships: ships with `isinternallystored` are taken out of the list and drawn afterwards with the game's own `menu.createPropertyRow` under an extra collapsible header.
+- **Personnel Glance** wraps `PlayerInfoMenu.createPersonnelInfo` / `getEmployeeList` and the map's `menu.setupCrewInfoSubmenuRows`. Captains, managers and traders are real NPCs: `GetComponentData(npc, "isfemale")`. Service crew and marines are NPC templates whose gender Lua can't read, so a Mission Director script (`md/glance_ui_personnel.xml`) walks `$ship.people.list`, collects the seeds of women and men (`npctemplateentry.isfemale`, `.seed`, docked ships included) into two player blackboard lists and raises a Lua event; Lua matches them with the seeds it gets from `GetRoleTierNPCs`. The *Show* filter runs right after the game's own search filter, before pagination, so page count, search and sorting stay correct.
 - **Compact Save List** wraps `menu.addSavegameRow` and draws the "Modified" flag as a single mark instead of a second line.
 - **Settings** are owned by Lua and saved in the player profile (`ui.xml` saved variable). The options page is a Mission Director script built on SirNukes' Simple Menu API (a short main page with one link per module, plus one private page per module); it talks to Lua through the NPC blackboard and `raise_lua_event`.
 
@@ -75,7 +80,7 @@ The hooks keep the original function names, so the mod works with and without ku
 
 ```
 glance_ui/                  the extension, exactly as it goes into X4 Foundations\extensions
-  content.xml               id, version (104 = 1.04), dependencies
+  content.xml               id, version (105 = 1.05), dependencies
   ui.xml                    Lua addon declaration and saved variable
   ui/settings.lua           defaults (also editable by hand on manual installs)
   ui/core.lua               settings store, shared helpers, events

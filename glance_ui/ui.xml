@@ -13,6 +13,8 @@
     <file name="ui/agent_glance.lua" />
     <file name="ui/personnel_glance.lua" />
     <file name="ui/full_expand.lua" />
+    <file name="ui/power_glance.lua" />
+    <file name="ui/storage_glance.lua" />
     <!-- settings changed in the in-game options page, kept in the player profile -->
     <savedvariable name="__GLANCEUI_SETTINGS" storage="userdata" />
     <dependency name="ego_detailmonitorhelper" />

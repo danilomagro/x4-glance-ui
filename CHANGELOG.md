@@ -1,5 +1,12 @@
 # Glance UI changelog
 
+## 1.05 (2026-11-28)
+- New module, **Power Glance**: a fleet "gear score" on the fleet leader's row in Property Owned, ATK (sustained damage on one target, MW) and DEF (hull + shield, MJ), with guns/turrets, hull/shield and the burst value in the mouse-over. Options: burst on the row, DEF from current values, missiles in ATK, combined PWR.
+- New module, **Storage Glance**: ships in internal storage without a commander move into an "In Storage (N)" section at the bottom of Property Owned (closed by default); stored ships are shown dimmed with their carrier or station in the mouse-over; Idle Glance and Power Glance leave them out. Options: grouped, dimmed, off.
+- Agent Glance: agent ranks and skills numbered on their ladder ("Handler 5/6", "Proficient 4/6") wherever the game names them; the rank also shows in the agent list and in the agent choice of actions and events; the mouse-over shows the whole ladder and the experience needed for the next step.
+- Personnel Glance: crews of ships docked at stations or carriers were not read, and part of the gender data was read with the wrong sign, so some women showed up as men. Reported by LynxCDMX on Nexus Mods.
+- Distance Glance: hidden while the mouse is over a window, as the game's own map cursor is.
+
 ## 1.04 (2026-11-24)
 - New module, **Personnel Glance**: names tinted by gender (women pink, men light blue, a small grey F/M for colour-blind players) in Personnel Management and in the Crew tab of ships and stations, for captains, managers, ship traders, crew and marines; a "Show: all genders / women only / men only" filter in Personnel Management. Idea from LynxCDMX on Nexus Mods.
 - New module, **Full Expand**: in Property Owned, opening a station or fleet opens every level below it at once. Prompted by the X4 Discord.

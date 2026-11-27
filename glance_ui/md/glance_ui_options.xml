@@ -94,6 +94,24 @@
         <signal_cue_instantly
           cue="md.Simple_Menu_API.Register_Options_Menu"
           param="table[
+            $id      = 'glance_ui_power',
+            $title   = 'Glance UI: Power Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_storage',
+            $title   = 'Glance UI: Storage Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
             $id      = 'glance_ui_agent',
             $title   = 'Glance UI: Agent Glance',
             $columns = 2,
@@ -169,6 +187,16 @@
           <set_value name="$linktext" exact="$linktext + '  (off)'"/>
         </do_if>
         <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_expand']"/>
+        <set_value name="$linktext" exact="'Power Glance'"/>
+        <do_if value="not (@$S.$power_glance__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_power']"/>
+        <set_value name="$linktext" exact="'Storage Glance'"/>
+        <do_if value="not (@$S.$storage_glance__mode != 'off')">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_storage']"/>
         <set_value name="$title" exact="'Menus'"/>
         <include_actions ref="Add_Header"/>
         <set_value name="$linktext" exact="'Agent Glance'"/>
@@ -333,6 +361,43 @@
           <set_value name="$tip" exact="'On the map, with your ships selected: distance from them to the point under the mouse cursor (same sector).'"/>
           <include_actions ref="Add_CheckBox"/>
         </do_elseif>
+        <do_elseif value="$page == 'glance_ui_power'">
+          <set_value name="$key" exact="'power_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Property Owned: ATK and DEF of each fleet on its leader row; breakdown in the mouse-over.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'power_glance__row_attack'"/>
+          <set_value name="$label" exact="'ATK on the row'"/>
+          <set_value name="$tip" exact="'Sustained: what the fleet keeps firing once weapons are hot. Burst: the peak before overheating, missiles included. Both are in the mouse-over.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'sustained', $text = 'Sustained'],
+            table[$value = 'burst',     $text = 'Burst'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+          <set_value name="$key" exact="'power_glance__live'"/>
+          <set_value name="$label" exact="'DEF from current hull and shield'"/>
+          <set_value name="$tip" exact="'A damaged fleet shows a lower DEF. Off: maximum hull and shield.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'power_glance__missiles'"/>
+          <set_value name="$label" exact="'Include missiles in ATK'"/>
+          <set_value name="$tip" exact="'Missiles are limited ammunition, so they are left out by default.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'power_glance__show_pwr'"/>
+          <set_value name="$label" exact="'Show PWR'"/>
+          <set_value name="$tip" exact="'One combined number: square root of ATK x DEF.'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_storage'">
+          <set_value name="$key" exact="'storage_glance__mode'"/>
+          <set_value name="$label" exact="'Ships in internal storage'"/>
+          <set_value name="$tip" exact="'Property Owned. Grouped: unassigned stored ships in an In Storage section at the bottom, closed by default. Dimmed: shown dimmed where they are. Idle and Power Glance leave stored ships out unless this is Off.'"/>
+          <set_value name="$options" exact="[
+            table[$value = 'grouped', $text = 'Grouped'],
+            table[$value = 'dimmed',  $text = 'Dimmed'],
+            table[$value = 'off',     $text = 'Off'],
+            ]"/>
+          <include_actions ref="Add_Dropdown"/>
+        </do_elseif>
         <do_elseif value="$page == 'glance_ui_expand'">
           <set_value name="$key" exact="'full_expand__enabled'"/>
           <set_value name="$label" exact="'Enabled'"/>
@@ -363,6 +428,10 @@
           <set_value name="$key" exact="'agent_glance__sort_by_relation'"/>
           <set_value name="$label" exact="'Factions sorted by relation'"/>
           <set_value name="$tip" exact="'Factions and Relations opens sorted by relation, best first. Your own choice is kept until the next game load.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__rank_ladder'"/>
+          <set_value name="$label" exact="'Numbered agent ranks'"/>
+          <set_value name="$tip" exact="'Agent ranks and skills show their place on the ladder (Handler 5/6, Proficient 4/6); the whole ladder is in the mouse-over of the agent list and details.'"/>
           <include_actions ref="Add_CheckBox"/>
         </do_elseif>
         <do_elseif value="$page == 'glance_ui_personnel'">

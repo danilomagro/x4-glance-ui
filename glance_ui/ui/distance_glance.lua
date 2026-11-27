@@ -154,9 +154,12 @@ local function update(menu)
 		return
 	end
 	-- the game uses the same text in special modes: leave it alone there;
-	-- with a context menu open (right click) the cursor is over the menu, not the map
+	-- with a context menu open (right click) the cursor is over the menu, not the map;
+	-- over a window (Property Owned, Information, side bars...) the game itself
+	-- stops map picking (menu.onTableMouseOver sets picking = false)
 	if (not S.enabled) or menu.mode or (menu.plotData and menu.plotData.active)
-			or Helper.interactMenuActive or menu.contextMenuMode or menu.contextFrame then
+			or Helper.interactMenuActive or menu.contextMenuMode or menu.contextFrame
+			or menu.currentMouseOverTable or (menu.picking == false) then
 		clear(menu)
 		return
 	end

@@ -110,6 +110,9 @@ GlanceUI.settings = {
 		compact_factions = true,
 		-- Factions and Relations opens sorted by relation, best first.
 		sort_by_relation = true,
+		-- Agent ranks and skills numbered on their ladder ("Handler 5/6"), with
+		-- the whole ladder in the mouse-over of the agent list and details.
+		rank_ladder = true,
 	},
 
 	-- Personnel Glance: in Player Info > Personnel Management, names are tinted
@@ -127,5 +130,27 @@ GlanceUI.settings = {
 	-- level below it at once (the list still starts closed).
 	full_expand = {
 		enabled = true,
+	},
+
+	-- Power Glance: fleet "gear score" on the fleet leader's row in Property
+	-- Owned: ATK (sustained MW on one target) and DEF (hull + shield, MJ).
+	power_glance = {
+		enabled = true,
+		-- DEF from current hull + shield instead of the maximum.
+		live = false,
+		-- Count missile launchers in ATK (missiles are limited ammunition).
+		missiles = false,
+		-- Also show PWR = square root of ATK x DEF.
+		show_pwr = false,
+		-- ATK on the row: "sustained" (weapons hot, default) or "burst" (peak).
+		row_attack = "sustained",
+	},
+
+	-- Storage Glance: in Property Owned, ships parked in internal storage are
+	-- shown dimmed; Idle Glance and Power Glance leave them out.
+	storage_glance = {
+		-- "grouped" (unassigned stored ships in an "In Storage" section at the
+		-- bottom, closed by default), "dimmed" (dimmed where they are) or "off"
+		mode = "grouped",
 	},
 }

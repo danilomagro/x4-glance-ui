@@ -6,7 +6,8 @@
 --   orange warning icon   an order failed (the game keeps the failure until
 --                         you clear it in the Behaviour panel)
 --   grey hourglass        no orders and holding position
--- Your own ship (the one shown in white), laser towers and drones are never marked.
+-- Your own ship (the one shown in white), laser towers, drones and ships in
+-- internal storage are never marked.
 -- Collapsed fleets and stations show the symbol when a subordinate is marked.
 -- Read once when the table is built; no per-frame work.
 
@@ -98,6 +99,10 @@ end
 -- { kind = "failed" | "idle", text = tooltip line } or nil.
 local function shipStatus(ship64, playerships)
 	if playerships[tostring(ship64)] or C.IsComponentClass(ship64, "ship_xs") then
+		return nil
+	end
+	-- parked in internal storage on purpose
+	if U.ignoreStored and U.ignoreStored(ship64) then
 		return nil
 	end
 	if S.failed_orders and C.HasControllableAnyOrderFailures(ship64) then

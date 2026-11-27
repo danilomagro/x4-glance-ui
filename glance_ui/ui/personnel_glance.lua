@@ -17,9 +17,10 @@
 --     GetComponentData(npc, "isfemale");
 --   * service crew and marines ("persons", NPC templates without a body):
 --     Lua has no gender for them, so md/glance_ui_personnel.xml reads
---     isfemale from the game's people lists and publishes the seeds (and, as
---     a fallback for matching, the names) of the female ones in the player
---     blackboard vars $GlanceUI_Female and $GlanceUI_FemaleNames. The list is
+--     isfemale from the game's people lists (docked ships included) and
+--     publishes the seeds of the women and of the men in the player
+--     blackboard vars $GlanceUI_Female and $GlanceUI_Male; a person in
+--     neither list counts as "not known yet", not as a man. The list is
 --     requested when a game is loaded and when one of the pages is built (at
 --     most every 30 seconds); when it arrives the page is refreshed once.
 
@@ -53,7 +54,8 @@ end
 local REQUEST_EVERY = 30	-- seconds between two requests to the MD side
 
 local femaleSeeds = nil		-- set of seed strings, nil until the MD side answered
-local femaleNames = nil		-- set of names, same
+local maleSeeds = nil		-- set of seed strings, same
+local missingPerson = false	-- a person not in either list was seen (hired or moved since)
 local lastRequest = nil
 local waitingRefresh = false
 local playerMenu = nil
@@ -63,6 +65,26 @@ local loggedPerson = false
 -- "ID: 13506656211281034323" (or a plain number) -> "13506656211281034323"
 local function seedKey(value)
 	return string.match(tostring(value), "(%d+)")
+end
+
+-- Seeds are unsigned 64-bit numbers. The Lua side prints them unsigned
+-- ("ID: 15866642935632265151"), but the MD side formats them as signed
+-- 64-bit, so every seed above 2^63 arrives negative ("-2580101137..."). Turn
+-- those back into the unsigned form with 64-bit integer maths.
+local negativeSeeds = 0
+local function mdSeedKey(value)
+	local text = tostring(value)
+	local digits = string.match(text, "^%s*%-(%d+)")
+	if not digits then
+		return seedKey(text)
+	end
+	negativeSeeds = negativeSeeds + 1
+	local v = ffi.new("uint64_t", 0)
+	for i = 1, #digits do
+		v = v * 10 + (string.byte(digits, i) - 48)
+	end
+	v = ffi.new("uint64_t", 0) - v		-- two's complement: 2^64 - |x|
+	return (string.gsub(tostring(v), "ULL$", ""))
 end
 
 local function readList(var, keyfn)
@@ -81,7 +103,7 @@ local function readList(var, keyfn)
 end
 
 local function readFemaleSeeds()
-	return readList("$GlanceUI_Female", seedKey), readList("$GlanceUI_FemaleNames", tostring)
+	return readList("$GlanceUI_Female", mdSeedKey), readList("$GlanceUI_Male", mdSeedKey)
 end
 
 -- Ask the MD side for a fresh list. refresh: redraw the page when it
@@ -107,15 +129,19 @@ local function isFemale(kind, id, name)
 		end
 		return female and true or false
 	elseif kind == "person" and femaleSeeds then
-		if femaleNames and name and femaleNames[name] then
-			return true
-		end
 		local key = seedKey(id)
 		if (U.settings.debug or U.settings.profile) and not loggedPerson then
 			loggedPerson = true
 			U.log(MODULE, "first person id %s -> key %s", tostring(id), tostring(key))
 		end
-		return key ~= nil and femaleSeeds[key] == true
+		if key and femaleSeeds[key] then
+			return true
+		elseif key and maleSeeds and maleSeeds[key] then
+			return false
+		end
+		-- not in either list yet (hired or moved since the last read): ask again
+		missingPerson = true
+		return nil
 	end
 	return nil
 end
@@ -289,7 +315,7 @@ local function patchMapMenu(menu)
 		if S.highlight ~= "off" then
 			local ok, err = pcall(function ()
 				if decorateCrew(inputtable) then
-					requestData(femaleSeeds == nil)
+					requestData(femaleSeeds == nil or missingPerson)
 				end
 			end)
 			if not ok then
@@ -322,19 +348,27 @@ end
 
 -- The MD side has published a fresh list.
 RegisterEvent("GlanceUI.Personnel", function ()
+	negativeSeeds = 0
 	local ok, set, names = pcall(readFemaleSeeds)
 	if not ok then
 		U.log(MODULE, "reading the list failed: %s", tostring(set))
 		return
 	end
-	femaleSeeds, femaleNames = set, names
+	femaleSeeds, maleSeeds = set, names
+	missingPerson = false
 	if (U.settings.debug or U.settings.profile) and set then
 		local n, sample = 0, nil
 		for key in pairs(set) do
 			n = n + 1
 			sample = sample or key
 		end
-		U.log(MODULE, "%d female crew and marines (sample seed %s)", n, tostring(sample))
+		local m = 0
+		for _ in pairs(names or {}) do
+			m = m + 1
+		end
+		local mdships = GetNPCBlackboard(ConvertStringTo64Bit(tostring(C.GetPlayerID())), "$GlanceUI_PeopleShips")
+		local okships, luaships = pcall(function () return C.GetNumAllFactionShips("player") end)
+		U.log(MODULE, "%d women, %d men in crews and marines (%d seeds converted from negative); ships read by MD %s, player ships %s (sample seed %s)", n, m, negativeSeeds, tostring(mdships), okships and tostring(luaships) or "?", tostring(sample))
 	end
 	if waitingRefresh and (S.highlight ~= "off" or showFilter ~= "all") then
 		refreshPages()

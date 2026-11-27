@@ -11,7 +11,12 @@
 --   * the introduction paragraph moves into the mouse-over of "Your level of
 --     influence";
 --   * the faction list (Diplomacy > Factions and Relations) gets the same
---     34 px rows and opens sorted by relation, best first.
+--     34 px rows and opens sorted by relation, best first;
+--   * agent ranks and skills show their place on the ladder, "Handler 5/6",
+--     "Proficient 4/6", wherever the game names them (agent details, agent
+--     choice in actions and events, mission reports, recommended experience);
+--     the mouse-over of the agent list and of the agent details has the whole
+--     ladder and how much experience the next step needs.
 -- Only the layout of the list changes: actions, agents and missions work as
 -- in the base game.
 --
@@ -36,6 +41,7 @@ local S = U.moduleSettings("agent_glance", {
 	hide_intro = true,
 	compact_factions = true,
 	sort_by_relation = true,
+	rank_ladder = true,
 })
 
 local ROW_HEIGHT = 34		-- vanilla: 40 (config.factionIconHeight)
@@ -263,6 +269,315 @@ local function patchDiplomacyMenu(menu)
 	end
 end
 
+---------------------------------------------------------------------------
+-- Rank and skill ladders
+---------------------------------------------------------------------------
+
+-- From libraries/diplomacy.xml (X4 9.00). Rank = negotiation + espionage
+-- experience. Names come from the game's text page 1046, so they follow the
+-- game language; a level is only numbered when its name matches the one the
+-- game itself gives, so a future change of the ladders shows plain names.
+local SKILL_LEVELS = { 0, 10, 20, 50, 100, 200 }	-- Unskilled .. Expert (1046, 6011 + 10 * i)
+local RANK_LEVELS = { 0, 20, 50, 100, 200, 400 }	-- Recruit .. Spymaster (1046, 7011 + 10 * i)
+
+local function levelIndex(levels, exp)
+	exp = tonumber(exp) or 0
+	local idx = 1
+	for i, v in ipairs(levels) do
+		if exp >= v then
+			idx = i
+		end
+	end
+	return idx
+end
+
+local function skillName(i)
+	return ReadText(1046, 6011 + 10 * (i - 1))
+end
+
+local function rankName(i)
+	return ReadText(1046, 7011 + 10 * (i - 1))
+end
+
+-- "Proficient" -> "Proficient 4/6", if the game's name is the expected one.
+local mismatchLogged = false
+local function numbered(name, levels, nameOf, exp)
+	if type(name) ~= "string" or name == "" or string.find(name, "%d/%d$") then
+		return name
+	end
+	local idx = levelIndex(levels, exp)
+	if nameOf(idx) ~= name then
+		if not mismatchLogged then
+			mismatchLogged = true
+			U.log(MODULE, "agent ladder differs from the game (%s at %s), ranks shown unnumbered", tostring(name), tostring(exp))
+		end
+		return name
+	end
+	return name .. " " .. idx .. "/" .. #levels
+end
+
+local function ladderLines(levels, nameOf, exp, title)
+	local idx = levelIndex(levels, exp)
+	local lines = { title }
+	local hi = U.colorPrefix("text_positive")
+	for i, v in ipairs(levels) do
+		local line = string.format("%d. %s (%d)", i, nameOf(i), v)
+		if i == idx then
+			line = hi .. line .. "  <\27X"
+		end
+		table.insert(lines, line)
+	end
+	if idx < #levels then
+		table.insert(lines, string.format("Next: %s at %d (%d to go)", nameOf(idx + 1), levels[idx + 1], levels[idx + 1] - exp))
+	else
+		table.insert(lines, "Highest level")
+	end
+	return table.concat(lines, "\n")
+end
+
+local function rankTooltip(neg, esp)
+	neg, esp = tonumber(neg) or 0, tonumber(esp) or 0
+	local total = neg + esp
+	return ladderLines(RANK_LEVELS, rankName, total, string.format("Rank: experience %d (%d + %d)", total, neg, esp))
+end
+
+local function skillTooltip(label, exp)
+	exp = tonumber(exp) or 0
+	return ladderLines(SKILL_LEVELS, skillName, exp, string.format("%s: experience %d", label, exp))
+end
+
+-- Numbers the names in the menu's data tables right after menu.getData().
+local function numberLadders(menu)
+	local seen = {}
+	local function patch(e)
+		if type(e) ~= "table" or seen[e] then
+			return
+		end
+		seen[e] = true
+		if e.exp_negotiation_name then		-- agent
+			e.exp_negotiation_name = numbered(e.exp_negotiation_name, SKILL_LEVELS, skillName, e.exp_negotiation)
+			e.exp_espionage_name = numbered(e.exp_espionage_name, SKILL_LEVELS, skillName, e.exp_espionage)
+			e.rankname = numbered(e.rankname, RANK_LEVELS, rankName, (tonumber(e.exp_negotiation) or 0) + (tonumber(e.exp_espionage) or 0))
+		end
+		if e.agentexp_negotiation_name then	-- action or event operation
+			e.agentexp_negotiation_name = numbered(e.agentexp_negotiation_name, SKILL_LEVELS, skillName, e.agentexp_negotiation)
+			e.agentexp_espionage_name = numbered(e.agentexp_espionage_name, SKILL_LEVELS, skillName, e.agentexp_espionage)
+			e.agentrankname = numbered(e.agentrankname, RANK_LEVELS, rankName, (tonumber(e.agentexp_negotiation) or 0) + (tonumber(e.agentexp_espionage) or 0))
+		end
+		if e.agentexpname and e.agentexp then	-- action: recommended experience
+			e.agentexpname = numbered(e.agentexpname, SKILL_LEVELS, skillName, e.agentexp)
+		end
+	end
+	local function walk(list, depth)
+		if type(list) ~= "table" then
+			return
+		end
+		for _, v in pairs(list) do
+			if type(v) == "table" then
+				patch(v)
+				if depth > 0 then
+					walk(v, depth - 1)
+				end
+			end
+		end
+	end
+	walk(menu.agents, 0)
+	walk(menu.actions, 1)
+	walk(menu.actionoperations, 1)
+	walk(menu.eventoperations, 0)
+end
+
+local function textOfCell(cell)
+	if cell and cell.type == "text" and type(cell.properties.text) == "string" then
+		return cell.properties.text
+	end
+end
+
+-- Agent list: the whole rank ladder and the two skills in the row's mouse-over.
+local function agentListTooltips(menu, tables)
+	for _, ftable in ipairs(tables) do
+		for _, row in ipairs(ftable.rows or {}) do
+			local rd = row.rowdata
+			if type(rd) == "table" and rd.type == "agent" and row[1] then
+				local agent = menu.agents and menu.agents[rd.id]
+				if agent then
+					row[1].properties.mouseOverText = rankTooltip(agent.exp_negotiation, agent.exp_espionage)
+						.. "\n\n" .. ReadText(1001, 12820) .. ": " .. tostring(agent.exp_negotiation_name) .. " (" .. tostring(agent.exp_negotiation) .. ")"
+						.. "\n" .. ReadText(1001, 12821) .. ": " .. tostring(agent.exp_espionage_name) .. " (" .. tostring(agent.exp_espionage) .. ")"
+				end
+			end
+		end
+	end
+end
+
+-- Agent details: ladders in the mouse-over of Rank, Negotiation and Espionage.
+local function agentDetailsTooltips(menu, tables)
+	local agent = menu.agents and menu.contextMenuData and menu.agents[menu.contextMenuData.id]
+	if not agent then
+		return
+	end
+	local labels = {
+		[ReadText(1001, 12819)] = function () return rankTooltip(agent.exp_negotiation, agent.exp_espionage) end,
+		[ReadText(1001, 12820)] = function () return skillTooltip(ReadText(1001, 12820), agent.exp_negotiation) end,
+		[ReadText(1001, 12821)] = function () return skillTooltip(ReadText(1001, 12821), agent.exp_espionage) end,
+	}
+	for _, ftable in ipairs(tables) do
+		for _, row in ipairs(ftable.rows or {}) do
+			local label = textOfCell(row[2])
+			local tip = label and labels[label]
+			if tip and row[3] and row[3].type == "text" then
+				local text = tip()
+				row[2].properties.mouseOverText = text
+				row[3].properties.mouseOverText = text
+			end
+		end
+	end
+end
+
+-- Agent list: the game draws the status ("Idle") as a text cell at the top
+-- right of each agent row and leaves the second line empty. While the list is
+-- built, that cell is created instead as an invisible icon holding the status
+-- on the first line and the rank ("Handler 5/6") on the second, aligned with
+-- the name and ship lines of the row.
+local function hookStatusCell(menu, row, agent)
+	local cell = row[2]
+	if not (cell and agent and type(agent.rankname) == "string" and agent.rankname ~= "") then
+		return
+	end
+	rawset(cell, "createText", function (self, text, props)
+		rawset(self, "createText", nil)
+		local icon = row[1] and (row[1].type == "icon") and row[1].properties or nil
+		if not (icon and type(icon.text) == "table" and type(icon.text2) == "table") then
+			return self:createText(text, props)
+		end
+		props = props or {}
+		self:createIcon("solid", {
+			color = Color["icon_hidden"],
+			height = icon.height,
+			scaling = icon.scaling,
+		}):setText(text, {
+			halign = "right",
+			font = props.font,
+			fontsize = props.fontsize,
+			y = icon.text.y,
+		}):setText2(agent.rankname, {
+			halign = "right",
+			color = Color["text_lowlight"],
+			y = icon.text2.y,
+		})
+		return self
+	end)
+end
+
+local function withAgentRows(menu, frame, fn, ...)
+	local hooked = {}
+	local prev = rawget(frame, "addTable")
+	local orig = frame.addTable
+	rawset(frame, "addTable", function (self, ...)
+		local t = orig(self, ...)
+		local origAddRow = t.addRow
+		rawset(t, "addRow", function (tt, rowdata, ...)
+			local row = origAddRow(tt, rowdata, ...)
+			if type(rowdata) == "table" and rowdata.type == "agent" and menu.agents then
+				pcall(hookStatusCell, menu, row, menu.agents[rowdata.id])
+			end
+			return row
+		end)
+		table.insert(hooked, t)
+		return t
+	end)
+	local results = { pcall(fn, frame, ...) }
+	rawset(frame, "addTable", prev)
+	for _, t in ipairs(hooked) do
+		rawset(t, "addRow", nil)
+	end
+	if not results[1] then
+		error(results[2], 0)
+	end
+	return hooked, results
+end
+
+local function patchAgentList(menu)
+	local original = menu.createAgents
+	if type(original) ~= "function" then
+		U.log(MODULE, "menu.createAgents missing (game version changed?), agent list unchanged")
+		return
+	end
+	menu.createAgents = function (frame, ...)
+		if not (S.rank_ladder and type(frame) == "table") then
+			return original(frame, ...)
+		end
+		local tables, results = withAgentRows(menu, frame, original, ...)
+		local ok, err = pcall(agentListTooltips, menu, tables)
+		if not ok then
+			U.log(MODULE, "agent list tooltips failed: %s", tostring(err))
+		end
+		return U.unpackResults(results)
+	end
+end
+
+-- Agent choice in actions and events: the game asks for the status without
+-- timer only for those dropdowns; the rank goes in front of it there.
+local function patchAgentStatus(menu)
+	local original = menu.getAgentStatus
+	if type(original) ~= "function" then
+		return
+	end
+	menu.getAgentStatus = function (agentindex, notimer, ...)
+		local status = original(agentindex, notimer, ...)
+		if notimer and S.rank_ladder and type(status) == "string" then
+			local agent = menu.agents and menu.agents[agentindex]
+			if agent and type(agent.rankname) == "string" and agent.rankname ~= "" then
+				return agent.rankname .. " \194\183 " .. status
+			end
+		end
+		return status
+	end
+end
+
+local function wrapWithTooltips(menu, name, decorateFn)
+	local original = menu[name]
+	if type(original) ~= "function" then
+		U.log(MODULE, "menu.%s missing (game version changed?), no rank tooltips there", name)
+		return
+	end
+	menu[name] = function (frame, ...)
+		if not (S.rank_ladder and type(frame) == "table") then
+			return original(frame, ...)
+		end
+		local tables, results = U.withCapturedTables(frame, nil, original, ...)
+		local ok, err = pcall(decorateFn, menu, tables)
+		if not ok then
+			U.log(MODULE, "%s tooltips failed: %s", name, tostring(err))
+		end
+		return U.unpackResults(results)
+	end
+end
+
+local function patchLadders(menu)
+	local getData = menu.getData
+	if type(getData) ~= "function" then
+		U.log(MODULE, "menu.getData missing (game version changed?), agent ranks unnumbered")
+		return
+	end
+	menu.getData = function (...)
+		local results = { pcall(getData, ...) }
+		if not results[1] then
+			error(results[2], 0)
+		end
+		if S.rank_ladder then
+			local ok, err = pcall(numberLadders, menu)
+			if not ok then
+				U.log(MODULE, "rank numbering failed: %s", tostring(err))
+			end
+		end
+		return U.unpackResults(results)
+	end
+	patchAgentList(menu)
+	patchAgentStatus(menu)
+	wrapWithTooltips(menu, "createAgentDetailsContext", agentDetailsTooltips)
+end
+
 local function init()
 	local menu = U.findMenu("DiplomacyMenu")
 	if not menu then
@@ -274,6 +589,7 @@ local function init()
 		return
 	end
 	patchDiplomacyMenu(menu)
+	patchLadders(menu)
 	if type(menu.createFactions) == "function" then
 		patchFactionList(menu)
 	else
