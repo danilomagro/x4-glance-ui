@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Glance UI: object counts for Faction Power Glance.
+
+  Answers the Lua request "GlanceUI" / "factionpower": counts, for every
+  faction, its ships by size (S, M, L, XL), its stations and its sectors, and
+  publishes them in parallel lists in the player blackboard
+  ($GlanceUI_FP_Ids, $GlanceUI_FP_S, _M, _L, _XL, _Stations, _Sectors), then
+  tells the Lua side with the lua event "GlanceUI.FactionPower". The weights
+  and the totals are applied on the Lua side.
+
+  Left out: mass traffic, wrecks, drones and other XS ships, laser towers.
+  Fog of war (option faction_power.fog, on by default): only objects and
+  sectors known to the player are counted.
+
+  One pass over all ships, one over all stations, one over all sectors; run
+  only on request (the Lua side asks at most once per interval of game time).
+-->
+<mdscript name="GlanceUI_FactionPower" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <cues>
+    <cue name="FactionPower_On_Request" instantiate="true">
+      <conditions>
+        <event_ui_triggered screen="'GlanceUI'" control="'factionpower'"/>
+      </conditions>
+      <actions>
+        <set_value name="$S" exact="@player.entity.$GlanceUI_Settings"/>
+        <set_value name="$fog" exact="true"/>
+        <do_if value="(typeof $S == datatype.table) and (@$S.$faction_power__fog == 0)">
+          <set_value name="$fog" exact="false"/>
+        </do_if>
+        <!-- $data.{faction} = [S, M, L, XL, stations, sectors] -->
+        <set_value name="$data" exact="table[]"/>
+
+        <find_ship name="$ships" space="player.galaxy" masstraffic="false" multiple="true" recursive="true"/>
+        <do_all exact="$ships.count" counter="$i">
+          <set_value name="$s" exact="$ships.{$i}"/>
+          <do_if value="$s.isoperational and (not $s.iswreck) and (not $s.islasertower) and ((not $fog) or $s.isknown)">
+            <set_value name="$idx" exact="0"/>
+            <do_if value="$s.isclass.ship_s">
+              <set_value name="$idx" exact="1"/>
+            </do_if>
+            <do_elseif value="$s.isclass.ship_m">
+              <set_value name="$idx" exact="2"/>
+            </do_elseif>
+            <do_elseif value="$s.isclass.ship_l">
+              <set_value name="$idx" exact="3"/>
+            </do_elseif>
+            <do_elseif value="$s.isclass.ship_xl">
+              <set_value name="$idx" exact="4"/>
+            </do_elseif>
+            <do_if value="$idx gt 0 and $s.owner">
+              <set_value name="$f" exact="$s.owner"/>
+              <do_if value="not $data.{$f}?">
+                <set_value name="$data.{$f}" exact="[0, 0, 0, 0, 0, 0]"/>
+              </do_if>
+              <set_value name="$data.{$f}.{$idx}" operation="add"/>
+            </do_if>
+          </do_if>
+        </do_all>
+
+        <find_station name="$stations" space="player.galaxy" multiple="true"/>
+        <do_all exact="$stations.count" counter="$i">
+          <set_value name="$st" exact="$stations.{$i}"/>
+          <do_if value="$st.owner and ((not $fog) or $st.isknown)">
+            <set_value name="$f" exact="$st.owner"/>
+            <do_if value="not $data.{$f}?">
+              <set_value name="$data.{$f}" exact="[0, 0, 0, 0, 0, 0]"/>
+            </do_if>
+            <set_value name="$data.{$f}.{5}" operation="add"/>
+          </do_if>
+        </do_all>
+
+        <find_sector name="$sectors" space="player.galaxy" multiple="true"/>
+        <do_all exact="$sectors.count" counter="$i">
+          <set_value name="$sec" exact="$sectors.{$i}"/>
+          <do_if value="$sec.owner and ((not $fog) or $sec.isknown)">
+            <set_value name="$f" exact="$sec.owner"/>
+            <do_if value="not $data.{$f}?">
+              <set_value name="$data.{$f}" exact="[0, 0, 0, 0, 0, 0]"/>
+            </do_if>
+            <set_value name="$data.{$f}.{6}" operation="add"/>
+          </do_if>
+        </do_all>
+
+        <create_list name="$ids"/>
+        <create_list name="$ls"/>
+        <create_list name="$lm"/>
+        <create_list name="$ll"/>
+        <create_list name="$lxl"/>
+        <create_list name="$lst"/>
+        <create_list name="$lsec"/>
+        <set_value name="$keys" exact="$data.keys.list"/>
+        <do_all exact="$keys.count" counter="$i">
+          <set_value name="$f" exact="$keys.{$i}"/>
+          <set_value name="$v" exact="$data.{$f}"/>
+          <append_to_list name="$ids" exact="$f.id"/>
+          <append_to_list name="$ls" exact="$v.{1}"/>
+          <append_to_list name="$lm" exact="$v.{2}"/>
+          <append_to_list name="$ll" exact="$v.{3}"/>
+          <append_to_list name="$lxl" exact="$v.{4}"/>
+          <append_to_list name="$lst" exact="$v.{5}"/>
+          <append_to_list name="$lsec" exact="$v.{6}"/>
+        </do_all>
+        <set_value name="player.entity.$GlanceUI_FP_Ids" exact="$ids"/>
+        <set_value name="player.entity.$GlanceUI_FP_S" exact="$ls"/>
+        <set_value name="player.entity.$GlanceUI_FP_M" exact="$lm"/>
+        <set_value name="player.entity.$GlanceUI_FP_L" exact="$ll"/>
+        <set_value name="player.entity.$GlanceUI_FP_XL" exact="$lxl"/>
+        <set_value name="player.entity.$GlanceUI_FP_Stations" exact="$lst"/>
+        <set_value name="player.entity.$GlanceUI_FP_Sectors" exact="$lsec"/>
+        <set_value name="player.entity.$GlanceUI_FP_Fog" exact="if $fog then 1 else 0"/>
+        <debug_text chance="0" text="'GlanceUI faction power: %1 ships, %2 stations, %3 sectors, %4 factions, fog %5'.[$ships.count, $stations.count, $sectors.count, $ids.count, $fog]" filter="error"/>
+        <raise_lua_event name="'GlanceUI.FactionPower'"/>
+      </actions>
+    </cue>
+  </cues>
+</mdscript>

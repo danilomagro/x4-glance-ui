@@ -16,7 +16,10 @@
 --     "Proficient 4/6", wherever the game names them (agent details, agent
 --     choice in actions and events, mission reports, recommended experience);
 --     the mouse-over of the agent list and of the agent details has the whole
---     ladder and how much experience the next step needs.
+--     ladder and how much experience the next step needs;
+--   * Factions and Relations shows the relation with one decimal, "Ally
+--     (+23.9)", so you can see how close the next point is. The game gives Lua
+--     only whole numbers; the real values come from md/glance_ui_relations.xml.
 -- Only the layout of the list changes: actions, agents and missions work as
 -- in the base game.
 --
@@ -42,6 +45,7 @@ local S = U.moduleSettings("agent_glance", {
 	compact_factions = true,
 	sort_by_relation = true,
 	rank_ladder = true,
+	relation_decimals = true,
 })
 
 local ROW_HEIGHT = 34		-- vanilla: 40 (config.factionIconHeight)
@@ -197,6 +201,155 @@ end
 
 compactFactions = U.prof("factions.build", compactFactions)
 
+---------------------------------------------------------------------------
+-- Relations with one decimal
+---------------------------------------------------------------------------
+
+-- Real relation values (-1 .. +1) by faction id, from the MD script.
+local relations = {}
+local lastRelationsRequest = -1000
+
+local function requestRelations()
+	local now = GetCurRealTime()
+	if (now - lastRelationsRequest) >= 2 then
+		lastRelationsRequest = now
+		AddUITriggeredEvent("GlanceUI", "relations")
+	end
+end
+
+RegisterEvent("GlanceUI.Relations", function ()
+	local ok, err = pcall(function ()
+		local player = ConvertStringTo64Bit(tostring(C.GetPlayerID()))
+		local ids = GetNPCBlackboard(player, "$GlanceUI_RelIds")
+		local values = GetNPCBlackboard(player, "$GlanceUI_RelValues")
+		if type(ids) ~= "table" or type(values) ~= "table" then
+			return
+		end
+		local fresh = {}
+		for i, id in ipairs(ids) do
+			local v = tonumber(values[i])
+			if v then
+				fresh[tostring(id)] = v
+			end
+		end
+		relations = fresh
+		U.debugLog(MODULE, "relations: %d factions", #ids)
+	end)
+	if not ok then
+		U.log(MODULE, "relations read failed: %s", tostring(err))
+	end
+end)
+
+-- The game's UI scale (libraries/factions.xml): fixed points, logarithmic
+-- interpolation between them, linear below 0.0032 (0.00064 per point). The
+-- "10 * log10(relation * 1000)" formula there is only an approximation and
+-- disagrees with the game near the points (0.0252 is +13, not +14). Cut, not
+-- rounded, to one decimal, as the game cuts to a whole number.
+local UI_POINTS = { { 0.0032, 5 }, { 0.01, 10 }, { 0.032, 15 }, { 0.1, 20 }, { 0.32, 25 }, { 0.5, 27 }, { 1.0, 30 } }
+
+local function uiRelation(r)
+	local a = math.abs(r)
+	local u = 30
+	if a <= 0.0032 then
+		u = a / 0.00064
+	else
+		for i = 2, #UI_POINTS do
+			local lo, hi = UI_POINTS[i - 1], UI_POINTS[i]
+			if a <= hi[1] then
+				u = lo[2] + (hi[2] - lo[2]) * math.log(a / lo[1]) / math.log(hi[1] / lo[1])
+				break
+			end
+		end
+	end
+	u = math.min(u, 30)
+	u = math.floor(u * 10 + 1e-6) / 10
+	return (r < 0) and -u or u
+end
+
+-- "+23.9", or nil when the value is unknown or does not match the game's
+-- own whole number (e.g. the relation changed since the last reading).
+local function decimalRelation(factionid)
+	local r = relations[factionid]
+	if not r then
+		return nil
+	end
+	local u = uiRelation(r)
+	local whole = (u < 0) and math.ceil(u) or math.floor(u)
+	if whole ~= GetUIRelation(factionid) then
+		requestRelations()
+		return nil
+	end
+	if u == 0 then
+		return "+0"
+	end
+	return string.format("%+.1f", u)
+end
+
+-- Wraps a relation text function "Ally (+23)" so it shows "Ally (+23.9)".
+local function withDecimals(textfn, factionid)
+	return function (...)
+		local text = textfn(...)
+		if S.enabled and S.relation_decimals and type(text) == "string" then
+			local d = decimalRelation(factionid)
+			if d then
+				text = string.gsub(text, "%(([%+%-]%d+)%)%s*$", "(" .. d .. ")")
+			end
+		end
+		return text
+	end
+end
+
+local function decimalsInFactionList(frame)
+	for _, ftable in ipairs(frame.content or {}) do
+		if type(ftable) == "table" and type(ftable.rows) == "table" then
+			for _, row in ipairs(ftable.rows) do
+				local rowdata = row.rowdata
+				if type(rowdata) == "table" and rowdata[1] == "faction" and type(rowdata[2]) == "table" and rowdata[2].id then
+					local cell = row[4]
+					if cell and cell.type == "icon" and type(cell.properties.text) == "table" and type(cell.properties.text.text) == "function" then
+						cell.properties.text.text = withDecimals(cell.properties.text.text, rowdata[2].id)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function decimalsInFactionDetails(menu, tables)
+	local entry = menu.factionData and menu.factionData.curEntry
+	local id = type(entry) == "table" and entry.id
+	if not id then
+		return
+	end
+	local label = ReadText(1001, 7749)
+	for _, ftable in ipairs(tables) do
+		for _, row in ipairs(ftable.rows or {}) do
+			local first, second = row[1], row[2]
+			if first and first.type == "text" and first.properties.text == label and second and second.type == "text" and type(second.properties.text) == "function" then
+				second.properties.text = withDecimals(second.properties.text, id)
+			end
+		end
+	end
+end
+
+local function patchFactionDetails(menu)
+	local original = menu.createFactionDetailsContext
+	if type(original) ~= "function" then
+		return
+	end
+	menu.createFactionDetailsContext = function (frame, ...)
+		if not (S.enabled and S.relation_decimals and type(frame) == "table") then
+			return original(frame, ...)
+		end
+		local tables, results = U.withCapturedTables(frame, nil, original, ...)
+		local ok, err = pcall(decimalsInFactionDetails, menu, tables)
+		if not ok then
+			U.log(MODULE, "faction details failed: %s", tostring(err))
+		end
+		return U.unpackResults(results)
+	end
+end
+
 local sortApplied = false
 
 local function patchFactionList(menu)
@@ -218,6 +371,13 @@ local function patchFactionList(menu)
 			local ok, err = pcall(compactFactions, frame)
 			if not ok then
 				U.log(MODULE, "faction list failed: %s", tostring(err))
+			end
+		end
+		if S.enabled and S.relation_decimals then
+			requestRelations()
+			local ok, err = pcall(decimalsInFactionList, frame)
+			if not ok then
+				U.log(MODULE, "relation decimals failed: %s", tostring(err))
 			end
 		end
 		return U.unpackResults(results)
@@ -592,6 +752,7 @@ local function init()
 	patchLadders(menu)
 	if type(menu.createFactions) == "function" then
 		patchFactionList(menu)
+		patchFactionDetails(menu)
 	else
 		U.log(MODULE, "menu.createFactions missing (game version changed?), faction list unchanged")
 	end

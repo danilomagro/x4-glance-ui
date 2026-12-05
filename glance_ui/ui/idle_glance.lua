@@ -3,6 +3,9 @@
 --
 -- Marks ships that are not earning in the map's Property Owned list, with a
 -- symbol in front of the name and the reason in the mouse-over:
+--   red flee icon         only on closed fleets and stations: one of their
+--                         ships is fleeing (the ship row itself already shows
+--                         the game's flee order icon)
 --   orange warning icon   an order failed (the game keeps the failure until
 --                         you clear it in the Behaviour panel)
 --   grey hourglass        no orders and holding position
@@ -25,10 +28,12 @@ local S = U.moduleSettings("idle_glance", {
 	enabled = true,
 	failed_orders = true,
 	idle_ships = true,
+	fleeing = true,
 	ignore_hold_position = false,
 	group_summary = true,
 	failed_color = "text_warning",
 	idle_color = "text_inactive",
+	flee_color = "text_negative",
 })
 
 ---------------------------------------------------------------------------
@@ -96,7 +101,7 @@ local function playerShips()
 	return set
 end
 
--- { kind = "failed" | "idle", text = tooltip line } or nil.
+-- { kind = "flee" | "failed" | "idle", text = tooltip line } or nil.
 local function shipStatus(ship64, playerships)
 	if playerships[tostring(ship64)] or C.IsComponentClass(ship64, "ship_xs") then
 		return nil
@@ -104,6 +109,14 @@ local function shipStatus(ship64, playerships)
 	-- parked in internal storage on purpose
 	if U.ignoreStored and U.ignoreStored(ship64) then
 		return nil
+	end
+	if S.fleeing then
+		-- the escape is a temporary order put in front of the queue
+		for _, id in ipairs(U.orderIds(ship64)) do
+			if id == "Flee" then
+				return { kind = "flee", text = "Fleeing" }
+			end
+		end
 	end
 	if S.failed_orders and C.HasControllableAnyOrderFailures(ship64) then
 		return { kind = "failed", text = failureText(ship64) }
@@ -119,8 +132,19 @@ local function shipStatus(ship64, playerships)
 	return nil
 end
 
+local function colorFor(kind)
+	if kind == "flee" then
+		return S.flee_color
+	elseif kind == "failed" then
+		return S.failed_color
+	end
+	return S.idle_color
+end
+
 local function symbolFor(kind)
-	if kind == "failed" then
+	if kind == "flee" then
+		return U.colorPrefix(S.flee_color) .. "\27[order_flee]\27X "
+	elseif kind == "failed" then
 		return U.colorPrefix(S.failed_color) .. "\27[workshop_error]\27X "
 	end
 	return U.colorPrefix(S.idle_color) .. "\27[" .. waitIcon() .. "]\27X "
@@ -150,14 +174,21 @@ local function decoratePropertyOwned(menu, instance, tables)
 				local key = tostring(rowdata[2])
 				local object64 = ConvertStringTo64Bit(key)
 				local own = C.IsComponentClass(object64, "ship") and status(object64) or nil
+				-- a fleeing ship already shows the game's flee icon among its
+				-- orders: the mark is only for closed fleets and stations
+				if own and own.kind == "flee" then
+					own = nil
+				end
 
 				-- collapsed fleet or station: summary of its subordinates
-				local failed, idle = 0, 0
+				local flee, failed, idle = 0, 0, 0
 				if S.group_summary and row[1] and (row[1].type == "button") and (not menu.isPropertyExtended(key)) then
 					for _, sub64 in ipairs(U.collectSubordinates(subordinates, key)) do
 						local s = status(sub64)
 						if s then
-							if s.kind == "failed" then
+							if s.kind == "flee" then
+								flee = flee + 1
+							elseif s.kind == "failed" then
 								failed = failed + 1
 							else
 								idle = idle + 1
@@ -166,8 +197,11 @@ local function decoratePropertyOwned(menu, instance, tables)
 					end
 				end
 
+				-- most urgent first: fleeing, failed, idle
 				local kind = own and own.kind or nil
-				if (failed > 0) and (kind ~= "failed") then
+				if (flee > 0) and (kind ~= "flee") then
+					kind = "flee"
+				elseif (failed > 0) and (kind ~= "flee") and (kind ~= "failed") then
 					kind = "failed"
 				elseif (idle > 0) and (not kind) then
 					kind = "idle"
@@ -175,10 +209,13 @@ local function decoratePropertyOwned(menu, instance, tables)
 				if kind then
 					U.prefixNameCell(row[2], symbolFor(kind))
 					if own then
-						U.appendRowMouseOver(row, ftable.numcolumns, U.colorPrefix((own.kind == "failed") and S.failed_color or S.idle_color) .. own.text .. "\27X")
+						U.appendRowMouseOver(row, ftable.numcolumns, U.colorPrefix(colorFor(own.kind)) .. own.text .. "\27X")
 					end
-					if (failed + idle) > 0 then
+					if (flee + failed + idle) > 0 then
 						local parts = {}
+						if flee > 0 then
+							table.insert(parts, flee .. " fleeing")
+						end
 						if failed > 0 then
 							table.insert(parts, failed .. " failed")
 						end

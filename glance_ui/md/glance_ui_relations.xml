@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Glance UI: exact faction relations for Agent Glance.
+
+  The Lua side only gets the relation to a faction as a whole UI number
+  (GetUIRelation: -30 to +30). This script answers the Lua request
+  "GlanceUI" / "relations" with the real relation values (-1.0 to +1.0) of
+  the player to every faction, in two parallel lists in the player blackboard
+  ($GlanceUI_RelIds: faction ids, $GlanceUI_RelValues: relations), then tells
+  the Lua side with the lua event "GlanceUI.Relations".
+-->
+<mdscript name="GlanceUI_Relations" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <cues>
+    <cue name="Relations_On_Request" instantiate="true">
+      <conditions>
+        <event_ui_triggered screen="'GlanceUI'" control="'relations'"/>
+      </conditions>
+      <actions>
+        <create_list name="$ids"/>
+        <create_list name="$values"/>
+        <!-- friend + neutral + enemy cover the whole range -1 .. +1 -->
+        <get_factions_by_relation faction="faction.player" relation="friend" result="$friends"/>
+        <get_factions_by_relation faction="faction.player" relation="neutral" result="$neutrals"/>
+        <get_factions_by_relation faction="faction.player" relation="enemy" result="$enemies"/>
+        <set_value name="$all" exact="$friends.clone"/>
+        <do_all exact="$neutrals.count" counter="$i">
+          <append_to_list name="$all" exact="$neutrals.{$i}"/>
+        </do_all>
+        <do_all exact="$enemies.count" counter="$i">
+          <append_to_list name="$all" exact="$enemies.{$i}"/>
+        </do_all>
+        <do_all exact="$all.count" counter="$i">
+          <set_value name="$f" exact="$all.{$i}"/>
+          <do_if value="$f != faction.player">
+            <append_to_list name="$ids" exact="$f.id"/>
+            <append_to_list name="$values" exact="faction.player.relationto.{$f}"/>
+          </do_if>
+        </do_all>
+        <set_value name="player.entity.$GlanceUI_RelIds" exact="$ids"/>
+        <set_value name="player.entity.$GlanceUI_RelValues" exact="$values"/>
+        <raise_lua_event name="'GlanceUI.Relations'"/>
+      </actions>
+    </cue>
+  </cues>
+</mdscript>

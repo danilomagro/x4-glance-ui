@@ -1,5 +1,11 @@
 # Glance UI changelog
 
+## 1.06 (2026-12-05)
+- New module, **Faction Power Glance**: a power index for every faction in Diplomacy > Factions and Relations (Military = S x1 + M x3 + L x12 + XL x30, Economy = sectors x10 + stations x5), with rank, a Power / Military / Economy sort row, your own power in the tooltip, and a fog-of-war option (on by default). Counting is done by a Mission Director script on request, at most every 10 minutes of game time.
+- New module, **Inventory Glance**: a "Show" filter by use (trade only, ship mod parts, crafting ingredients, diplomacy gifts, mission items, other) in the Safe Deposit Storage console and at item traders; the game's Retrieve all / Deposit all act on the shown items, the Safe Deposit shows their value, traders get "Sell all shown". Mission items are never offered for sale.
+- Agent Glance: relations with one decimal ("Ally (+23.9)"), read from the game's real relation values and the game's own UI scale.
+- Idle Glance: closed fleets and stations show a red flee icon when one of their ships is fleeing.
+
 ## 1.05 (2026-11-28)
 - New module, **Power Glance**: a fleet "gear score" on the fleet leader's row in Property Owned, ATK (sustained damage on one target, MW) and DEF (hull + shield, MJ), with guns/turrets, hull/shield and the burst value in the mouse-over. Options: burst on the row, DEF from current values, missiles in ATK, combined PWR.
 - New module, **Storage Glance**: ships in internal storage without a commander move into an "In Storage (N)" section at the bottom of Property Owned (closed by default); stored ships are shown dimmed with their carrier or station in the mouse-over; Idle Glance and Power Glance leave them out. Options: grouped, dimmed, off.

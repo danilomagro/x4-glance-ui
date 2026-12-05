@@ -112,6 +112,24 @@
         <signal_cue_instantly
           cue="md.Simple_Menu_API.Register_Options_Menu"
           param="table[
+            $id      = 'glance_ui_inventory',
+            $title   = 'Glance UI: Inventory Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
+            $id      = 'glance_ui_factionpower',
+            $title   = 'Glance UI: Faction Power Glance',
+            $columns = 2,
+            $private = 1,
+            $onOpen  = Build_Module_Page,
+            ]"/>
+        <signal_cue_instantly
+          cue="md.Simple_Menu_API.Register_Options_Menu"
+          param="table[
             $id      = 'glance_ui_agent',
             $title   = 'Glance UI: Agent Glance',
             $columns = 2,
@@ -204,6 +222,16 @@
           <set_value name="$linktext" exact="$linktext + '  (off)'"/>
         </do_if>
         <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_agent']"/>
+        <set_value name="$linktext" exact="'Faction Power Glance'"/>
+        <do_if value="not (@$S.$faction_power__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_factionpower']"/>
+        <set_value name="$linktext" exact="'Inventory Glance'"/>
+        <do_if value="not (@$S.$inventory_glance__enabled == 1)">
+          <set_value name="$linktext" exact="$linktext + '  (off)'"/>
+        </do_if>
+        <signal_cue_instantly cue="md.Simple_Menu_API.Add_Submenu_Link" param="table[$text = $linktext, $id = 'glance_ui_inventory']"/>
         <set_value name="$linktext" exact="'Personnel Glance'"/>
         <do_if value="not (@$S.$personnel_glance__highlight != 'off')">
           <set_value name="$linktext" exact="$linktext + '  (off)'"/>
@@ -309,6 +337,10 @@
           <set_value name="$label" exact="'Ships without orders'"/>
           <set_value name="$tip" exact="'Grey hourglass for ships with no orders.'"/>
           <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'idle_glance__fleeing'"/>
+          <set_value name="$label" exact="'Fleeing ships'"/>
+          <set_value name="$tip" exact="'Red flee icon on closed fleets and stations when one of their ships is escaping, so you know which one to open.'"/>
+          <include_actions ref="Add_CheckBox"/>
           <set_value name="$key" exact="'idle_glance__ignore_hold_position'"/>
           <set_value name="$label" exact="'Ignore ships on Hold Position'"/>
           <set_value name="$tip" exact="'Do not mark ships parked on purpose.'"/>
@@ -353,6 +385,29 @@
           <set_value name="$min" exact="1"/>
           <set_value name="$max" exact="8"/>
           <set_value name="$suffix" exact="''"/>
+          <include_actions ref="Add_Slider"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_inventory'">
+          <set_value name="$key" exact="'inventory_glance__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Safe Deposit Storage and item traders: Show filter by use; Retrieve all / Deposit all act on the shown items; Sell all shown at traders.'"/>
+          <include_actions ref="Add_CheckBox"/>
+        </do_elseif>
+        <do_elseif value="$page == 'glance_ui_factionpower'">
+          <set_value name="$key" exact="'faction_power__enabled'"/>
+          <set_value name="$label" exact="'Enabled'"/>
+          <set_value name="$tip" exact="'Factions and Relations: power index of every faction under its relation, and sort buttons for power, military and economy.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'faction_power__fog'"/>
+          <set_value name="$label" exact="'Fog of war'"/>
+          <set_value name="$tip" exact="'Count only ships, stations and sectors you know. Off: the whole galaxy, including what you have not seen yet.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'faction_power__interval'"/>
+          <set_value name="$label" exact="'Recount every'"/>
+          <set_value name="$tip" exact="'Minutes of game time between counts. The count runs when you open the faction list.'"/>
+          <set_value name="$min" exact="1"/>
+          <set_value name="$max" exact="60"/>
+          <set_value name="$suffix" exact="' min'"/>
           <include_actions ref="Add_Slider"/>
         </do_elseif>
         <do_elseif value="$page == 'glance_ui_distance'">
@@ -428,6 +483,10 @@
           <set_value name="$key" exact="'agent_glance__sort_by_relation'"/>
           <set_value name="$label" exact="'Factions sorted by relation'"/>
           <set_value name="$tip" exact="'Factions and Relations opens sorted by relation, best first. Your own choice is kept until the next game load.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'agent_glance__relation_decimals'"/>
+          <set_value name="$label" exact="'Relations with one decimal'"/>
+          <set_value name="$tip" exact="'Factions and Relations: Ally (+23.9) instead of Ally (+23), to see how close the next point is.'"/>
           <include_actions ref="Add_CheckBox"/>
           <set_value name="$key" exact="'agent_glance__rank_ladder'"/>
           <set_value name="$label" exact="'Numbered agent ranks'"/>

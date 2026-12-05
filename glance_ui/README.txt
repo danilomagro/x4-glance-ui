@@ -1,4 +1,4 @@
-Glance UI 1.05 for X4: Foundations 9.00
+Glance UI 1.06 for X4: Foundations 9.00
 =========================================
 
 Small interface tweaks that show what matters at a glance and waste no space.
@@ -56,7 +56,9 @@ Idle Glance
                           clear the failure in the Behaviour panel
     grey hourglass        no orders and holding position
   The ship you are aboard, laser towers and drones are never marked.
-  Collapsed fleets and stations are marked when one of their ships is.
+  Collapsed fleets and stations are marked when one of their ships is,
+  and show a red flee icon when one of their ships is fleeing (the ship
+  itself already shows the game's flee order icon).
 
 Full Expand
   Map > Property Owned: opening a station or a fleet with "+" opens
@@ -83,6 +85,28 @@ Storage Glance
   station>" in the mouse-over. Idle Glance does not mark them as idle and
   Power Glance does not count them. Options: grouped, only dimmed, or off.
 
+Faction Power Glance
+  Diplomacy > Factions and Relations: a power index for every faction on
+  the second line of its row, "Power 5.8k  #1", with the rank. Military =
+  S x 1 + M x 3 + L x 12 + XL x 30 (ships owned), Economy = sectors x 10 +
+  stations x 5 (weights in ui/settings.lua). The mouse-over has the rank in
+  power, military and economy, the counts, and your own power for
+  comparison. A second row of sort buttons: Power, Military, Economy (click
+  again to reverse). Fog of war (on by default): only ships, stations and
+  sectors you know are counted. Counted when the list opens, at most every
+  10 minutes of game time (option). Mass traffic, wrecks, drones and laser
+  towers are left out.
+
+Inventory Glance
+  Safe Deposit Storage console (HQ) and inventory item traders: a "Show"
+  filter above the list, by what the items are good for: trade only (no
+  recipe uses them, safe to sell), ship mod parts, crafting ingredients,
+  diplomacy gifts, mission items, other. The game's own "Retrieve all" and
+  "Deposit all" buttons then act only on the items shown, and the Safe
+  Deposit shows the value of the shown items still stored. Item traders get
+  a "Sell all shown" button (confirm the deal as usual). Categories come
+  from the game's own item data.
+
 Distance Glance
   On the map, with one or more of your ships selected, the text next to the
   mouse cursor shows how far the point under it is: "850 m", "4.7 km",
@@ -106,6 +130,8 @@ Agent Glance
   in actions and events, mission reports, recommended experience). The
   mouse-over of the agent list and of the agent details shows the whole
   ladder and how much experience the next step needs.
+  Factions and Relations also shows relations with one decimal, "Ally
+  (+23.9)", so you can see how close the next point is.
 
 Personnel Glance
   Player Info > Personnel Management and the Crew tab of ships and stations
@@ -167,6 +193,18 @@ options page and Personnel Glance, ignored once the mod is removed).
 
 
 CHANGELOG
+
+1.06 (2026-12-05)
+- Agent Glance: relations with one decimal in Factions and Relations,
+  "Ally (+23.9)", to see how close the next point is.
+- Idle Glance: closed fleets and stations show a red flee icon when one of
+  their ships is fleeing.
+- New module, Faction Power Glance: power index of every faction (military
+  and economy) in Factions and Relations, with rank and sort buttons.
+- New module, Inventory Glance: "Show" filter by use in the Safe Deposit
+  Storage and at item traders; Retrieve all / Deposit all act on the shown
+  items, the Safe Deposit shows the value of the shown items, and traders
+  get "Sell all shown". Mission items are never offered for sale.
 
 1.05 (2026-11-28)
 - Personnel Glance: crews of ships docked at stations or carriers were not

@@ -83,12 +83,15 @@ GlanceUI.settings = {
 		failed_orders = true,
 		-- Grey hourglass: no orders and holding position.
 		idle_ships = true,
+		-- Red flee icon on closed fleets and stations when one of their ships is fleeing.
+		fleeing = true,
 		-- Do not mark ships parked on purpose with "Hold Position".
 		ignore_hold_position = false,
 		-- Collapsed fleets and stations show the symbol when a subordinate is marked.
 		group_summary = true,
 		failed_color = "text_warning",
 		idle_color = "text_inactive",
+		flee_color = "text_negative",
 	},
 
 	-- Distance Glance: on the map, with your ships selected, the distance from
@@ -113,6 +116,8 @@ GlanceUI.settings = {
 		-- Agent ranks and skills numbered on their ladder ("Handler 5/6"), with
 		-- the whole ladder in the mouse-over of the agent list and details.
 		rank_ladder = true,
+		-- Factions and Relations: relation with one decimal, "Ally (+23.9)".
+		relation_decimals = true,
 	},
 
 	-- Personnel Glance: in Player Info > Personnel Management, names are tinted
@@ -144,6 +149,32 @@ GlanceUI.settings = {
 		show_pwr = false,
 		-- ATK on the row: "sustained" (weapons hot, default) or "burst" (peak).
 		row_attack = "sustained",
+	},
+
+	-- Faction Power Glance: Diplomacy > Factions and Relations, a power index
+	-- per faction under its relation, and sort buttons Power / Military / Economy.
+	--   Military = S x weight_s + M x weight_m + L x weight_l + XL x weight_xl
+	--   Economy  = sectors x weight_sector + stations x weight_station
+	faction_power = {
+		enabled = true,
+		-- Count only ships, stations and sectors known to the player.
+		fog = true,
+		-- Minutes of game time between counts (the count runs when the list opens).
+		interval = 10,
+		weight_s = 1,
+		weight_m = 3,
+		weight_l = 12,
+		weight_xl = 30,
+		weight_sector = 10,
+		weight_station = 5,
+	},
+
+	-- Inventory Glance: Safe Deposit Storage console and item traders, a "Show"
+	-- filter by use (trade only, ship mod parts, crafting, gifts, mission items);
+	-- "Retrieve all" / "Deposit all" then act on the shown items only, and item
+	-- traders get a "Sell all shown" button.
+	inventory_glance = {
+		enabled = true,
 	},
 
 	-- Storage Glance: in Property Owned, ships parked in internal storage are
