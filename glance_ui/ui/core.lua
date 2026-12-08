@@ -425,7 +425,44 @@ function U.withCapturedTables(frame, filter, fn, ...)
 end
 
 -- Adds a line to a cell's static mouse-over text (dynamic tooltips are left alone).
-function U.appendMouseOver(cell, line)
+-- On header rows (stations, fleet leaders) the lines are kept apart from the
+-- game's own text: with the "tooltips.shift_only"
+-- setting they show only while Shift is held (a dynamic mouse-over, re-read
+-- by the game while it is shown); without Shift fleet leaders show only the
+-- game's own line (current order) and stations no tooltip at all.
+-- The game opens a tooltip only when the mouse enters the row, so Shift must be
+-- held before entering a row whose tooltip would otherwise be empty.
+pcall(ffi.cdef, [[
+	bool IsShiftPressed(void);
+]])
+
+local function detailsShown()
+	local st = U.settings.tooltips
+	if not (type(st) == "table" and st.shift_only) then
+		return true
+	end
+	local ok, pressed = pcall(function () return C.IsShiftPressed() end)
+	return (not ok) or pressed
+end
+U.tooltipDetailsShown = detailsShown
+
+-- Header rows of Property Owned: stations and fleet leaders (ships with
+-- subordinates). Only there the details wait for Shift; single ships always
+-- show them.
+local function isHeaderRow(row)
+	local rd = type(row) == "table" and row.rowdata
+	if not ((type(rd) == "table") and (rd[1] == "property") and rd[2]) then
+		return false
+	end
+	local c64 = ConvertStringTo64Bit(tostring(rd[2]))
+	if C.IsComponentClass(c64, "station") then
+		return "station"
+	end
+	local subs = GetSubordinates(c64)
+	return ((subs ~= nil) and (#subs > 0)) and "fleet" or false
+end
+
+local function appendStatic(cell, line)
 	local current = cell.properties.mouseOverText
 	if type(current) == "function" then
 		return
@@ -435,6 +472,40 @@ function U.appendMouseOver(cell, line)
 	else
 		cell.properties.mouseOverText = current .. "\n" .. line
 	end
+end
+
+function U.appendMouseOver(cell, line)
+	local extra = rawget(cell, "glanceui_extra")
+	if not extra then
+		local header = rawget(cell, "glanceui_header")
+		if header == nil then
+			local ok, h = pcall(isHeaderRow, cell.row)
+			header = ok and h or false
+			rawset(cell, "glanceui_header", header)
+		end
+		if not header then
+			return appendStatic(cell, line)
+		end
+		local current = cell.properties.mouseOverText
+		if type(current) == "function" then
+			return		-- someone else's dynamic tooltip: leave it alone
+		end
+		local base = ((type(current) == "string") and (current ~= "")) and current or nil
+		extra = {}
+		rawset(cell, "glanceui_extra", extra)
+		local full, short	-- built once, after all modules added their lines
+		cell.properties.mouseOverText = function ()
+			if not full then
+				local text = table.concat(extra, "\n")
+				full = base and (base .. "\n" .. text) or text
+				-- fleet leaders keep the game's own line (current order) without Shift;
+				-- stations have none, so their tooltip stays closed until Shift
+				short = (header == "fleet") and (base or "") or ""
+			end
+			return detailsShown() and full or short
+		end
+	end
+	table.insert(extra, line)
 end
 
 -- Adds a line to the tooltips of a Property Owned row: name cell and order

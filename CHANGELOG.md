@@ -1,5 +1,11 @@
 # Glance UI changelog
 
+## 1.07 (2026-12-08)
+- Power Glance: armed stations get ATK and DEF too, on their sector line. ATK is the strongest of the station's six sides (`C.GetDefensibleDPS` on the station; a station can't turn), DEF is hull + shield generators (the station and its modules report no shield of their own). The mouse-over adds the weakest side, all turrets together (encyclopedia values; missile turrets counted apart) and the defence drones; "ATK -" while the turrets are still being built. Option "Also on armed stations".
+- Distance Glance: measures from selected stations, outposts and construction sites too (a site without modules is not yet a "station" for the game); with the cursor in another sector it shows how many known gates away it is ("2 jumps", "1 - 3 jumps", "No known route", via a Mission Director script); hold Shift for the bearing from the nearest selected object ("4.7 km · 045°", 0 = sector north, clockwise).
+- Inventory Glance: new "Crew seminars" filter (they were listed as diplomacy gifts); the same filter, without buttons, in the remote Safe Deposit view (Player Information > Inventory, Shift+I), where the game's Total Value follows it; the dropdown only takes the Ware column.
+- Property Owned tooltips of stations and fleet leaders: the lines Glance UI adds show only while Shift is held (option "Tooltip details only while Shift is held" under General, on by default); fleet leaders keep the game's own line, single ships always show the details.
+
 ## 1.06 (2026-12-05)
 - New module, **Faction Power Glance**: a power index for every faction in Diplomacy > Factions and Relations (Military = S x1 + M x3 + L x12 + XL x30, Economy = sectors x10 + stations x5), with rank, a Power / Military / Economy sort row, your own power in the tooltip, and a fog-of-war option (on by default). Counting is done by a Mission Director script on request, at most every 10 minutes of game time.
 - New module, **Inventory Glance**: a "Show" filter by use (trade only, ship mod parts, crafting ingredients, diplomacy gifts, mission items, other) in the Safe Deposit Storage console and at item traders; the game's Retrieve all / Deposit all act on the shown items, the Safe Deposit shows their value, traders get "Sell all shown". Mission items are never offered for sale.

@@ -18,6 +18,13 @@ GlanceUI.settings = {
 	-- -debug all -logfile debug.log. Read when the UI loads.
 	profile = false,
 
+	-- Property Owned tooltips of stations and fleet leaders: the lines Glance UI adds (Power, Idle, Trade,
+	-- Mining, Storage) appear only while Shift is held; the game's own lines
+	-- are always shown. false: always show them.
+	tooltips = {
+		shift_only = true,
+	},
+
 	-- Shield & Hull Readout: percentages next to the bars in the map's Property Owned list.
 	shield_hull_readout = {
 		enabled = true,
@@ -141,6 +148,8 @@ GlanceUI.settings = {
 	-- Owned: ATK (sustained MW on one target) and DEF (hull + shield, MJ).
 	power_glance = {
 		enabled = true,
+		-- Also on your stations (turrets, hull and shield generators of all modules).
+		stations = true,
 		-- DEF from current hull + shield instead of the maximum.
 		live = false,
 		-- Count missile launchers in ATK (missiles are limited ammunition).

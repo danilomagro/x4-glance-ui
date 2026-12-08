@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Glance UI: gate distance for Distance Glance.
+
+  The Lua side has no route data. On request ("GlanceUI" / "gatedistance",
+  value = table { dst = sector, n = count, src1 .. srcN = objects }) this
+  script answers how many known gates each object is from the target sector
+  (-1 = no known route), in the player blackboard list $GlanceUI_GateDist
+  (same order as src1 .. srcN), then tells the Lua side with the lua event
+  "GlanceUI.GateDistance".
+-->
+<mdscript name="GlanceUI_GateDistance" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <cues>
+    <cue name="GateDistance_On_Request" instantiate="true">
+      <conditions>
+        <event_ui_triggered screen="'GlanceUI'" control="'gatedistance'"/>
+      </conditions>
+      <actions>
+        <set_value name="$args" exact="event.param3"/>
+        <create_list name="$result"/>
+        <do_if value="typeof $args == datatype.table and $args.$dst? and $args.$n?">
+          <set_value name="$dst" exact="$args.$dst"/>
+          <do_all exact="$args.$n" counter="$i">
+            <set_value name="$src" exact="$args.{'$src' + $i}"/>
+            <do_if value="$src.exists and $dst.exists">
+              <append_to_list name="$result" exact="$src.gatedistance.{$dst}.{$src}"/>
+            </do_if>
+            <do_else>
+              <append_to_list name="$result" exact="-1"/>
+            </do_else>
+          </do_all>
+        </do_if>
+        <set_value name="player.entity.$GlanceUI_GateDist" exact="$result"/>
+        <raise_lua_event name="'GlanceUI.GateDistance'"/>
+      </actions>
+    </cue>
+  </cues>
+</mdscript>

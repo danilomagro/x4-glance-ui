@@ -177,7 +177,13 @@
         </do_if>
         <do_else>
 
-        <!-- Main page: one link per module, grouped; options live on the module pages. -->
+        <!-- Main page: general options, then one link per module, grouped; options live on the module pages. -->
+        <set_value name="$title" exact="'General'"/>
+        <include_actions ref="Add_Header"/>
+        <set_value name="$key" exact="'tooltips__shift_only'"/>
+        <set_value name="$label" exact="'Tooltip details only while Shift is held'"/>
+        <set_value name="$tip" exact="'Property Owned, stations and fleet leaders: the lines Glance UI adds to the mouse-over (power, failed orders, subordinates) show only while Shift is held; single ships always show them. Off: always shown.'"/>
+        <include_actions ref="Add_CheckBox"/>
         <set_value name="$title" exact="'Map'"/>
         <include_actions ref="Add_Header"/>
         <set_value name="$linktext" exact="'Shield &amp; Hull Readout'"/>
@@ -419,7 +425,11 @@
         <do_elseif value="$page == 'glance_ui_power'">
           <set_value name="$key" exact="'power_glance__enabled'"/>
           <set_value name="$label" exact="'Enabled'"/>
-          <set_value name="$tip" exact="'Property Owned: ATK and DEF of each fleet on its leader row; breakdown in the mouse-over.'"/>
+          <set_value name="$tip" exact="'Property Owned: ATK and DEF of each fleet on its leader row (and of armed stations, see below); breakdown in the mouse-over.'"/>
+          <include_actions ref="Add_CheckBox"/>
+          <set_value name="$key" exact="'power_glance__stations'"/>
+          <set_value name="$label" exact="'Also on armed stations'"/>
+          <set_value name="$tip" exact="'ATK of the strongest side (turrets of all modules) and DEF (hull + shield generators) on the station row; weakest side, all turrets and defence drones in the mouse-over.'"/>
           <include_actions ref="Add_CheckBox"/>
           <set_value name="$key" exact="'power_glance__row_attack'"/>
           <set_value name="$label" exact="'ATK on the row'"/>

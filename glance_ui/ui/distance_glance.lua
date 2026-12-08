@@ -1,9 +1,17 @@
 -- Glance UI module: Distance Glance (X4: Foundations 9.00)
 -- Settings: ui/settings.lua, section "distance_glance".
 --
--- On the map, while one or more of your ships are selected, the text next to
--- the mouse cursor shows how far the point under the cursor is from them:
--- "4.7 km" (one ship) or "8.1 km - 15 km" (several ships, nearest - farthest).
+-- On the map, while one or more of your ships or stations are selected, the
+-- text next to the mouse cursor shows how far the point under the cursor is
+-- from them: "4.7 km" (one object) or "8.1 km - 15 km" (several, nearest -
+-- farthest). Stations include outposts and stations still under construction;
+-- their distance is measured from the station's centre.
+-- Holding Shift adds the bearing from the nearest selected object, 0 = sector
+-- north (the map's "up" with an unrotated view), clockwise: "4.7 km · 045°".
+-- Objects in another sector than the cursor give the number of known gates
+-- to cross instead: "2 jumps", "1 - 3 jumps", "No known route" (counted by the
+-- Mission Director script md/glance_ui_gatedistance.xml, cached per sector
+-- pair for a while).
 -- The point is the object under the cursor, or the spot in empty space the
 -- game would use for a "fly here" order. Same sector only.
 --
@@ -66,12 +74,13 @@ local function formatDistance(meters)
 	return km .. " " .. ReadText(1001, 108)
 end
 
--- Selected player-owned ships (as 64-bit ids).
+-- Selected player-owned objects (as 64-bit ids): ships, stations, and also
+-- construction sites, which are not of class "station" until a module exists.
 local function selectedShips(menu)
 	local ships = {}
 	for id in pairs(menu.selectedcomponents or {}) do
 		local ship64 = ConvertStringTo64Bit(tostring(id))
-		if IsValidComponent(ship64) and C.IsComponentClass(ship64, "ship") then
+		if IsValidComponent(ship64) and C.IsComponentClass(ship64, "object") then
 			local isplayerowned = GetComponentData(ship64, "isplayerowned")
 			if isplayerowned then
 				table.insert(ships, ship64)
@@ -107,6 +116,114 @@ local function cursorTarget(menu, ships)
 	return nil
 end
 
+---------------------------------------------------------------------------
+-- Gate distance (other sectors), asked to the MD script and cached
+---------------------------------------------------------------------------
+
+local GATE_TTL = 30		-- seconds a cached gate distance stays valid
+local GATE_TIMEOUT = 2	-- seconds before an unanswered request is dropped
+
+local gates = {
+	cache = {},			-- "srcSector:dstSector" -> { jumps = n or -1, t = time }
+	pending = nil,		-- keys of the outstanding request, in order
+	pendingAt = 0,
+}
+
+local function gateKey(src, dst)
+	return tostring(src) .. ":" .. tostring(dst)
+end
+
+-- one request at a time: the keys missing from the cache for this cursor sector
+local function requestGates(missing, dst)
+	local now = GetCurRealTime()
+	if gates.pending and (now - gates.pendingAt) < GATE_TIMEOUT then
+		return
+	end
+	-- components go to the MD script as Lua ids
+	local args = { dst = ConvertStringToLuaID(tostring(dst)), n = #missing }
+	local keys = {}
+	for i, m in ipairs(missing) do
+		args["src" .. i] = ConvertStringToLuaID(tostring(m.object))
+		keys[i] = m.key
+	end
+	gates.pending, gates.pendingAt = keys, now
+	AddUITriggeredEvent("GlanceUI", "gatedistance", args)
+end
+
+RegisterEvent("GlanceUI.GateDistance", function ()
+	local ok, err = pcall(function ()
+		local keys = gates.pending
+		gates.pending = nil
+		if not keys then
+			return
+		end
+		local player = ConvertStringTo64Bit(tostring(C.GetPlayerID()))
+		local values = GetNPCBlackboard(player, "$GlanceUI_GateDist")
+		if type(values) ~= "table" then
+			return
+		end
+		local now = GetCurRealTime()
+		for i, key in ipairs(keys) do
+			local v = tonumber(values[i])
+			gates.cache[key] = { jumps = (v and v >= 0) and v or -1, t = now }
+		end
+		U.debugLog(MODULE, "gate distances: %d", #keys)
+	end)
+	if not ok then
+		U.log(MODULE, "gate distance read failed: %s", tostring(err))
+	end
+end)
+
+-- "2 jumps", "1 - 3 jumps", "No known route"; nil while not known yet
+local function jumpsText(others, dst)
+	local now = GetCurRealTime()
+	local lo, hi, unreachable, missing, seen = nil, nil, false, {}, {}
+	for _, o in ipairs(others) do
+		local key = gateKey(o.sector, dst)
+		if not seen[key] then
+			seen[key] = true
+			local c = gates.cache[key]
+			if c and (now - c.t) < GATE_TTL then
+				if c.jumps < 0 then
+					unreachable = true
+				else
+					lo = (lo and math.min(lo, c.jumps)) or c.jumps
+					hi = (hi and math.max(hi, c.jumps)) or c.jumps
+				end
+			else
+				table.insert(missing, { key = key, object = o.object })
+				if c then	-- expired: keep showing the old value meanwhile
+					if c.jumps < 0 then
+						unreachable = true
+					else
+						lo = (lo and math.min(lo, c.jumps)) or c.jumps
+						hi = (hi and math.max(hi, c.jumps)) or c.jumps
+					end
+				end
+			end
+		end
+	end
+	if #missing > 0 then
+		requestGates(missing, dst)
+	end
+	if not lo then
+		return unreachable and "No known route" or nil
+	end
+	if hi > lo then
+		return string.format("%d - %d jumps", lo, hi)
+	end
+	return (lo == 1) and "1 jump" or string.format("%d jumps", lo)
+end
+
+pcall(ffi.cdef, [[
+	bool IsShiftPressed(void);
+]])
+
+local function shiftPressed()
+	local ok, pressed = pcall(function () return C.IsShiftPressed() end)
+	return ok and pressed
+end
+
 local function distanceText(menu)
 	local ships = selectedShips(menu)
 	if #ships == 0 then
@@ -116,25 +233,44 @@ local function distanceText(menu)
 	if not sector then
 		return nil
 	end
-	local nearest, farthest
+	local nearest, farthest, nearestPos
+	local others = {}
 	for _, ship64 in ipairs(ships) do
-		if sectorOf(ship64) == sector then
-			local d = distance(C.GetObjectPositionInSector(ship64), target)
+		local shipSector = sectorOf(ship64)
+		if shipSector ~= sector then
+			table.insert(others, { sector = shipSector, object = ship64 })
+		else
+			local pos = C.GetObjectPositionInSector(ship64)
+			local d = distance(pos, target)
 			if (not nearest) or (d < nearest) then
-				nearest = d
+				nearest, nearestPos = d, pos
 			end
 			if (not farthest) or (d > farthest) then
 				farthest = d
 			end
 		end
 	end
-	if not nearest then
-		return nil		-- no selected ship in that sector
+	local here
+	if nearest then
+		if (farthest - nearest) < 50 then
+			here = formatDistance(nearest)
+		else
+			here = formatDistance(nearest) .. " - " .. formatDistance(farthest)
+		end
+		-- Shift: bearing from the nearest selected object, sector north (+z) = 0, clockwise
+		if shiftPressed() and nearestPos then
+			local dx, dz = target.x - nearestPos.x, target.z - nearestPos.z
+			if (dx * dx + dz * dz) > 1 then
+				local deg = math.deg(math.atan2(dx, dz)) % 360
+				here = here .. " \194\183 " .. string.format("%03d", math.floor(deg + 0.5) % 360) .. ReadText(1001, 109)
+			end
+		end
 	end
-	if (farthest - nearest) < 50 then
-		return formatDistance(nearest)
+	local away = (#others > 0) and jumpsText(others, sector) or nil
+	if here and away then
+		return here .. " \194\183 " .. away
 	end
-	return formatDistance(nearest) .. " - " .. formatDistance(farthest)
+	return here or away
 end
 
 ---------------------------------------------------------------------------

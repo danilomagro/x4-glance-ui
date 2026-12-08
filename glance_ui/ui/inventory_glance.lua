@@ -7,8 +7,11 @@
 --   Ship mod parts         ingredients of ship and equipment mods
 --   Crafting ingredients   other crafting resources (spacesuit items, gifts...)
 --   Diplomacy gifts        items factions like as gifts or bribes
+--   Crew seminars          seminars that train management and piloting
 --   Mission items          used only by missions
 --   Other                  none of the above
+-- The same filter (without buttons) is in Player Information > Inventory
+-- when it shows the Safe Deposit Storage remotely (HQ view).
 -- The game's own "Retrieve all" / "Deposit all" buttons of the Safe Deposit
 -- then act only on the items shown. At an item trader a "Sell all shown"
 -- button puts every shown item the trader buys into the deal (still to be
@@ -45,6 +48,7 @@ local FILTERS = {
 	{ id = "modparts", text = "Ship mod parts" },
 	{ id = "crafting", text = "Crafting ingredients" },
 	{ id = "gifts",    text = "Diplomacy gifts" },
+	{ id = "seminars", text = "Crew seminars" },
 	{ id = "mission",  text = "Mission items" },
 	{ id = "other",    text = "Other" },
 }
@@ -70,7 +74,7 @@ end
 
 local function classes(ware)
 	if not tagSets then
-		tagSets = { bribe = waresWithTag("bribe"), gift = waresWithTag("gift"), missiononly = waresWithTag("missiononly") }
+		tagSets = { bribe = waresWithTag("bribe"), gift = waresWithTag("gift"), missiononly = waresWithTag("missiononly"), seminar = waresWithTag("seminar") }
 	end
 	local tradeonly, iscraftingresource, ismodpart, isprimarymodpart = GetWareData(ware, "tradeonly", "iscraftingresource", "ismodpart", "isprimarymodpart")
 	local c = {}
@@ -81,7 +85,13 @@ local function classes(ware)
 	elseif iscraftingresource then
 		c.crafting = true
 	end
-	if tagSets.bribe[ware] or tagSets.gift[ware] then c.gifts = true end
+	-- seminars carry the gift tag too, but they are for training crew
+	-- (old "inv_digitalseminar_*" wares lack the seminar tag)
+	if tagSets.seminar[ware] or string.find(ware, "seminar", 1, true) then
+		c.seminars = true
+	elseif tagSets.bribe[ware] or tagSets.gift[ware] then
+		c.gifts = true
+	end
 	if tagSets.missiononly[ware] then c.mission = true end
 	if not next(c) then c.other = true end
 	return c
@@ -106,17 +116,31 @@ local function applyFilter(menu)
 	menu.warecategories = result
 end
 
+local function countWares(n, ware)
+	n.all = n.all + 1
+	for k in pairs(classes(ware)) do
+		n[k] = (n[k] or 0) + 1
+	end
+end
+
 local function counts()
 	local n = { all = 0 }
 	for _, cat in ipairs(fullCategories or {}) do
 		for _, ware in ipairs(cat.wares) do
-			n.all = n.all + 1
-			for k in pairs(classes(ware)) do
-				n[k] = (n[k] or 0) + 1
-			end
+			countWares(n, ware)
 		end
 	end
 	return n
+end
+
+local function filterOptions(n)
+	local options = {}
+	for _, f in ipairs(FILTERS) do
+		if (f.id == "all") or (n[f.id] or 0) > 0 or (f.id == filter) then
+			table.insert(options, { id = f.id, text = "Show: " .. f.text .. " (" .. (n[f.id] or 0) .. ")", icon = "", displayremoveoption = false })
+		end
+	end
+	return options
 end
 
 -- trader: every shown ware the trader buys goes into the deal
@@ -155,15 +179,9 @@ local function storedValue(menu)
 end
 
 local function addFilterRow(menu, ftable)
-	local n = counts()
-	local options = {}
-	for _, f in ipairs(FILTERS) do
-		if (f.id == "all") or (n[f.id] or 0) > 0 or (f.id == filter) then
-			table.insert(options, { id = f.id, text = "Show: " .. f.text .. " (" .. (n[f.id] or 0) .. ")", icon = "", displayremoveoption = false })
-		end
-	end
+	local options = filterOptions(counts())
 	local row = ftable:addRow("glanceui_filter", { fixed = true })
-	row[1]:setColSpan(3):createDropDown(options, { startOption = filter, height = Helper.standardTextHeight })
+	row[1]:createDropDown(options, { startOption = filter, height = Helper.standardTextHeight })
 	row[1].handlers.onDropDownConfirmed = function (_, id)
 		if id and id ~= filter then
 			filter = id
@@ -259,13 +277,105 @@ local function patchMenu(menu)
 	end
 end
 
+---------------------------------------------------------------------------
+-- Player Information > Inventory, remote Safe Deposit view (mode "hq")
+---------------------------------------------------------------------------
+
+-- the wares the game lists there (personal upgrades, online and brane items are not)
+local function listedInInventory(ware, onlineitems)
+	local iscraftingresource, ismodpart, isprimarymodpart, ispersonalupgrade, tradeonly, ispaintmod, isbraneitem = GetWareData(ware, "iscraftingresource", "ismodpart", "isprimarymodpart", "ispersonalupgrade", "tradeonly", "ispaintmod", "isbraneitem")
+	if iscraftingresource or ismodpart or isprimarymodpart then
+		return true
+	elseif ispersonalupgrade then
+		return false
+	elseif tradeonly or ispaintmod then
+		return true
+	end
+	return not (onlineitems[ware] or isbraneitem)
+end
+
+local function patchPlayerInfo(menu)
+	local origCreate = menu.createInventory
+	menu.createInventory = function (frame, tableProperties, mode, ...)
+		if not (S.enabled and menu.inventoryData and menu.inventoryData.mode == "hq" and mode ~= "personalupgrade" and type(frame) == "table") then
+			return origCreate(frame, tableProperties, mode, ...)
+		end
+		local n = { all = 0 }
+		-- the game reads the Safe Deposit with GetInventory(HQ defence NPC): hand it the filtered list
+		local origGetInventory = GetInventory
+		GetInventory = function (...)
+			local inv = origGetInventory(...)
+			if type(inv) ~= "table" then
+				return inv
+			end
+			local onlineitems = OnlineGetUserItems() or {}
+			local shown = {}
+			for ware, data in pairs(inv) do
+				if listedInInventory(ware, onlineitems) then
+					countWares(n, ware)
+					if (filter == "all") or classes(ware)[filter] then
+						shown[ware] = data
+					end
+				end
+			end
+			return shown
+		end
+		-- filter row right under the title row of the 4-column list
+		local ownAddTable = rawget(frame, "addTable")
+		local origAddTable = frame.addTable
+		rawset(frame, "addTable", function (self, numcols, properties, ...)
+			local t = origAddTable(self, numcols, properties, ...)
+			if numcols == 4 then
+				rawset(frame, "addTable", ownAddTable)
+				local origAddRow = t.addRow
+				local added = 0
+				rawset(t, "addRow", function (tt, ...)
+					if added == 1 then
+						added = 2
+						local ok, err = pcall(function ()
+							local row = origAddRow(tt, "glanceui_filter", { fixed = true })
+							row[1]:createDropDown(filterOptions(n), { startOption = filter, height = Helper.standardTextHeight })
+							row[1].handlers.onDropDownConfirmed = function (_, id)
+								if id and id ~= filter then
+									filter = id
+									menu.refreshInfoFrame(1, 1)
+								end
+							end
+						end)
+						if not ok then
+							U.log(MODULE, "inventory filter row failed: %s", tostring(err))
+						end
+					elseif added == 0 then
+						added = 1
+					end
+					return origAddRow(tt, ...)
+				end)
+			end
+			return t
+		end)
+		local results = { pcall(origCreate, frame, tableProperties, mode, ...) }
+		GetInventory = origGetInventory
+		rawset(frame, "addTable", ownAddTable)
+		if not results[1] then
+			error(results[2], 0)
+		end
+		return U.unpackResults(results)
+	end
+end
+
 local function init()
 	local menu = U.findMenu("InventoryTraderMenu")
 	if not menu or type(menu.initData) ~= "function" or type(menu.display) ~= "function" then
-		U.log(MODULE, "InventoryTraderMenu not found (game version changed?), module inactive")
-		return
+		U.log(MODULE, "InventoryTraderMenu not found (game version changed?), console filter inactive")
+	else
+		patchMenu(menu)
 	end
-	patchMenu(menu)
+	local info = U.findMenu("PlayerInfoMenu")
+	if not info or type(info.createInventory) ~= "function" then
+		U.log(MODULE, "PlayerInfoMenu not found (game version changed?), remote filter inactive")
+	else
+		patchPlayerInfo(info)
+	end
 	U.debugLog(MODULE, "loaded")
 end
 

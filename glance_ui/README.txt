@@ -76,6 +76,10 @@ Power Glance
   burst instead of sustained on the row, DEF from current hull and shield,
   missiles in ATK, and a combined PWR number. Drones, laser towers and
   ships in internal storage are left out.
+  Armed stations get the same on their row: ATK is the strongest side of
+  the station (turrets of all modules), DEF its hull + shield generators;
+  the mouse-over adds the weakest side, all turrets together and the
+  defence drones.
 
 Storage Glance
   Map > Property Owned: ships parked in internal storage stop cluttering
@@ -101,18 +105,26 @@ Inventory Glance
   Safe Deposit Storage console (HQ) and inventory item traders: a "Show"
   filter above the list, by what the items are good for: trade only (no
   recipe uses them, safe to sell), ship mod parts, crafting ingredients,
-  diplomacy gifts, mission items, other. The game's own "Retrieve all" and
+  diplomacy gifts, crew seminars, mission items, other. The game's own "Retrieve all" and
   "Deposit all" buttons then act only on the items shown, and the Safe
   Deposit shows the value of the shown items still stored. Item traders get
   a "Sell all shown" button (confirm the deal as usual). Categories come
   from the game's own item data.
+  The same filter, without buttons, is in Player Information > Inventory
+  when it shows the Safe Deposit Storage remotely.
 
 Distance Glance
-  On the map, with one or more of your ships selected, the text next to the
-  mouse cursor shows how far the point under it is: "850 m", "4.7 km",
-  "149 km", or "8.1 km - 15 km" for several ships (nearest - farthest). The point is the
-  object under the cursor or, in empty space, the spot a "fly here" order
-  would use. Same sector only.
+  On the map, with one or more of your ships or stations selected (outposts
+  and stations under construction too), the text next to the mouse cursor
+  shows how far the point under it is: "850 m", "4.7 km", "149 km", or
+  "8.1 km - 15 km" for several (nearest - farthest). The point is the object
+  under the cursor or, in empty space, the spot a "fly here" order would use.
+  Stations are measured from their centre. Objects in another sector show
+  how many known gates away the cursor is instead: "2 jumps", "1 - 3 jumps",
+  or "No known route".
+  Hold Shift to add the bearing from the nearest selected object: 0 is the
+  sector's north (the top of an unrotated map), clockwise, e.g.
+  "4.7 km · 045°".
 
 Agent Glance
   Diplomacy > Agent Actions: the list fits on one screen without scrolling.
@@ -148,8 +160,10 @@ Personnel Glance
 SETTINGS
 
 In game: Settings > Extension Options > Glance UI. Requires SirNukes Mod
-Support APIs and a loaded game. The main page lists the modules by
-category (Map, Menus), one line each, marked "(off)" when switched off;
+Support APIs and a loaded game. The main page has the general options
+(Glance UI details in the Property Owned tooltips of stations and fleet
+leaders only while Shift is held, on by default)
+and lists the modules by category (Map, Menus), one line each, marked "(off)" when switched off;
 each line opens the page with that module's options. Changes apply immediately and are saved in
 your player profile, so they apply to all savegames and to the main menu.
 
@@ -193,6 +207,22 @@ options page and Personnel Glance, ignored once the mod is removed).
 
 
 CHANGELOG
+
+1.07 (2026-12-08)
+- Distance Glance: hold Shift to see the bearing too ("4.7 km · 045°", 0 = sector
+  north, clockwise)
+- Property Owned tooltips of stations and fleet leaders: the lines Glance UI
+  adds show only while Shift is held (option "Tooltip details only while
+  Shift is held", on by default); single ships always show them
+- Power Glance: armed stations show ATK and DEF too (strongest side, hull +
+  shield generators), with the weakest side and all turrets in the mouse-over
+- Distance Glance: selected objects in other sectors show how many known gates
+  away the cursor is ("2 jumps", "1 - 3 jumps", "No known route")
+- Inventory Glance: the Show filter also in Player Information > Inventory when
+  it shows the Safe Deposit Storage remotely (no transfer buttons there)
+- Inventory Glance: new "Crew seminars" filter (seminars were listed as diplomacy gifts)
+- Distance Glance: works from selected stations too, outposts and stations under construction included
+- Inventory Glance: the Show dropdown only takes the Ware column (it spanned the price and inventory columns too)
 
 1.06 (2026-12-05)
 - Agent Glance: relations with one decimal in Factions and Relations,

@@ -19,6 +19,14 @@
 -- Damage": peak before overheating, missiles included); an option puts it on
 -- the row instead of the sustained value.
 -- Values are cached per fleet for a few seconds.
+--
+-- Stations (verified in game on a defence station, 192 turrets): the same
+-- C.GetDefensibleDPS call on the station returns its six sides; ATK is the
+-- best side (the sum of the sides counts turrets several times). The total of
+-- all turrets comes from the encyclopedia dps of each turret's macro. Hull is
+-- the station's hullmax (equal to the sum of its modules); the station and
+-- its modules report no shield, so the shield is the sum of the shield
+-- generators mounted on the modules. Defence drones are only counted.
 
 local ffi = require("ffi")
 local C = ffi.C
@@ -41,6 +49,11 @@ local S = U.moduleSettings("power_glance", {
 pcall(ffi.cdef, [[
 	typedef struct { float dps; uint32_t quadranttextid; } DPSData;
 	uint32_t GetDefensibleDPS(DPSData* result, UniverseID defensibleid, bool primary, bool secondary, bool lasers, bool missiles, bool turrets, bool includeheat, bool includeinactive);
+	uint32_t GetNumStationModules(UniverseID stationid, bool includeconstructions, bool includewrecks);
+	uint32_t GetStationModules(UniverseID* result, uint32_t resultlen, UniverseID stationid, bool includeconstructions, bool includewrecks);
+	size_t GetNumUpgradeSlots(UniverseID destructibleid, const char* macroname, const char* upgradetypename);
+	UniverseID GetUpgradeSlotCurrentComponent(UniverseID destructibleid, const char* upgradetypename, size_t slot);
+	uint32_t GetNumStoredUnits(UniverseID defensibleid, const char* cat, bool virtualammo);
 ]])
 
 local CACHE_SECONDS = 5
@@ -116,7 +129,7 @@ local function fleetPower(leader)
 	if hit and (now - hit.time) < CACHE_SECONDS then
 		return hit.data
 	end
-	local data = { ships = 0, atk = 0, turrets = 0, hull = 0, shield = 0, burst = 0 }
+	local data = { ships = 0, atk = 0, turrets = 0, hull = 0, shield = 0, burst = 0 }	-- fleet
 	local seen = {}
 	local function add(ship)
 		local skey = tostring(ship)
@@ -148,6 +161,107 @@ local function fleetPower(leader)
 	return data
 end
 
+---------------------------------------------------------------------------
+-- Stations
+---------------------------------------------------------------------------
+
+local libraryDps = {}	-- turret macro -> { dps, missile }
+
+-- encyclopedia dps of a turret; missile turrets have none (their library,
+-- weapons_missileturrets, lists no dps)
+local function turretDps(comp)
+	local macro = GetComponentData(ConvertStringToLuaID(tostring(comp)), "macro")
+	if not macro or macro == "" then
+		return 0, false
+	end
+	local e = libraryDps[macro]
+	if not e then
+		local lib = GetMacroData(macro, "infolibrary")
+		local entry = lib and GetLibraryEntry(lib, macro)
+		e = { dps = (type(entry) == "table" and tonumber(entry.dps)) or 0, missile = (lib == "weapons_missileturrets") }
+		libraryDps[macro] = e
+	end
+	return e.dps, e.missile
+end
+
+local function stationPower(st64)
+	local key = "st" .. tostring(st64)
+	local now = GetCurRealTime()
+	local hit = cache[key]
+	if hit and (now - hit.time) < CACHE_SECONDS then
+		return hit.data
+	end
+	local data = { station = true, best = 0, worst = 0, total = 0, turrets = 0, missileturrets = 0, shieldgens = 0, hull = 0, shield = 0, drones = 0 }
+	-- the six sides, sustained, active weapons
+	local t = ffi.new("DPSData[?]", 6)
+	local n = C.GetDefensibleDPS(t, st64, true, true, true, S.missiles and true or false, true, true, false)
+	for i = 0, n - 1 do
+		local d = t[i].dps
+		data.best = math.max(data.best, d)
+		data.worst = (i == 0) and d or math.min(data.worst, d)
+	end
+	-- turrets and shield generators of every module
+	local nm = C.GetNumStationModules(st64, false, false)
+	if nm > 0 then
+		local buf = ffi.new("UniverseID[?]", nm)
+		nm = C.GetStationModules(buf, nm, st64, false, false)
+		for i = 0, nm - 1 do
+			local m = buf[i]
+			for j = 1, tonumber(C.GetNumUpgradeSlots(m, "", "turret")) do
+				local c = C.GetUpgradeSlotCurrentComponent(m, "turret", j)
+				if c ~= 0 then
+					data.turrets = data.turrets + 1
+					local d, missile = turretDps(c)
+					if missile then
+						data.missileturrets = data.missileturrets + 1
+					else
+						data.total = data.total + d
+					end
+				end
+			end
+			for j = 1, tonumber(C.GetNumUpgradeSlots(m, "", "shield")) do
+				local c = C.GetUpgradeSlotCurrentComponent(m, "shield", j)
+				if c ~= 0 then
+					data.shieldgens = data.shieldgens + 1
+					local v = GetComponentData(ConvertStringToLuaID(tostring(c)), S.live and "shield" or "shieldmax")
+					data.shield = data.shield + (tonumber(v) or 0)
+				end
+			end
+		end
+	end
+	local hull = GetComponentData(ConvertStringToLuaID(tostring(st64)), S.live and "hull" or "hullmax")
+	data.hull = tonumber(hull) or 0
+	data.drones = tonumber(C.GetNumStoredUnits(st64, "defence", false)) or 0
+	cache[key] = { time = now, data = data }
+	return data
+end
+
+local function stationLabel(data)
+	local def = data.hull + data.shield
+	-- turrets but no output from the game: not built yet, or no ammunition
+	local atk = (data.best > 0) and short(data.best) or "-"
+	local text = "ATK " .. atk .. "  DEF " .. short(def)
+	if S.show_pwr and (data.best > 0) then
+		text = text .. "  PWR " .. short(math.sqrt(data.best * def))
+	end
+	return text
+end
+
+local function stationTooltip(data)
+	local lines = {
+		"Station power",
+		(data.best > 0) and string.format("ATK %s MW sustained on the strongest side (weakest side %s)", short(data.best), short(data.worst))
+			or "ATK: no weapon output yet (turrets still under construction, or no ammunition)",
+		string.format("All turrets together: %s MW (%d turrets%s)", short(data.total), data.turrets - data.missileturrets,
+			(data.missileturrets > 0) and string.format(", plus %d missile turrets: in ATK, no encyclopedia value", data.missileturrets) or ""),
+		string.format("DEF %s MJ (hull %s + shield %s from %d generators)%s", short(data.hull + data.shield), short(data.hull), short(data.shield), data.shieldgens, S.live and ", current values" or ""),
+	}
+	if data.drones > 0 then
+		table.insert(lines, string.format("Defence drones: %d (not counted)", data.drones))
+	end
+	return table.concat(lines, "\n")
+end
+
 local function labelText(data)
 	local def = data.hull + data.shield
 	local atk = (S.row_attack == "burst") and data.burst or data.atk
@@ -172,24 +286,27 @@ end
 -- Fleet leader row: the name cell is an icon whose text is
 -- "<fleet name>\n<ship name>" and whose text2 (right-aligned) starts with the
 -- location. The label goes on the fleet name line when it fits.
-local function decorateLeaderRow(row, ship64)
+-- Station rows have the same layout: "<station name>\n<sector>".
+local function decorateRow(row, label, tip, secondline)
 	local cell = row[2]
-	if not (cell and cell.type == "icon" and type(cell.properties.text) == "table") then
-		return
+	if not cell then
+		return false
 	end
-	local props = cell.properties.text
+	local props
+	if (cell.type == "icon") and (type(cell.properties.text) == "table") then
+		props = cell.properties.text		-- fleet leader rows
+	elseif cell.type == "text" then
+		props = cell.properties			-- station rows: plain text cell
+	else
+		return false
+	end
 	if type(props.text) ~= "string" then
-		return
+		return false
 	end
 	local fleetline, rest = string.match(props.text, "^([^\n]*)\n(.*)$")
 	if not fleetline then
-		return
+		return false
 	end
-	local data = fleetPower(ship64)
-	if data.ships == 0 then
-		return
-	end
-	local label = labelText(data)
 
 	-- room left on the first line, next to the right-aligned location
 	local font = props.font or Helper.standardFont
@@ -201,10 +318,65 @@ local function decorateLeaderRow(row, ship64)
 	end
 	local okw, width = pcall(function () return cell:getColSpanWidth() end)
 	local room = okw and (width - Helper.scaleX(Helper.standardTextOffsetx) * 2 - C.GetTextWidth(fleetline, font, size) - C.GetTextWidth(right, font, size) - Helper.scaleX(20)) or 0
-	if room >= C.GetTextWidth("  " .. label, font, size) then
+	local need = C.GetTextWidth("  " .. label, font, size)
+	local placed = false
+	if secondline and okw then
+		-- stations: always on the sector line below the (long) station name
+		local line2, tail = string.match(rest, "^([^\n]*)(.*)$")
+		local right2 = ""
+		if type(t2) == "table" and type(t2.text) == "string" then
+			right2 = string.match(t2.text, "^[^\n]*\n([^\n]*)") or ""
+		end
+		local room2 = width - Helper.scaleX(Helper.standardTextOffsetx) * 2 - C.GetTextWidth(line2, font, size) - C.GetTextWidth(right2, font, size) - Helper.scaleX(20)
+		if room2 >= need then
+			props.text = fleetline .. "\n" .. line2 .. "  " .. Helper.convertColorToText(LABEL_COLOR) .. label .. "\27X" .. tail
+			placed = true
+		end
+	end
+	if (not placed) and (room >= need) then
 		props.text = fleetline .. "  " .. Helper.convertColorToText(LABEL_COLOR) .. label .. "\27X\n" .. rest
 	end
-	U.appendMouseOver(cell, tooltip(data))
+	U.appendMouseOver(cell, tip)
+	return true
+end
+
+local function decorateLeaderRow(row, ship64)
+	local data = fleetPower(ship64)
+	if data.ships == 0 then
+		return
+	end
+	decorateRow(row, labelText(data), tooltip(data))
+end
+
+local function decorateStationRow(row, st64)
+	local data = stationPower(st64)
+	if (data.best <= 0) and (data.turrets == 0) then
+		return		-- unarmed station: nothing to show
+	end
+	if not decorateRow(row, stationLabel(data), stationTooltip(data), true) then
+		U.appendRowMouseOver(row, 8, stationTooltip(data))
+	end
+end
+
+local function propertyStationRows(ftable)
+	local rows = ftable.rows or {}
+	local i = 0
+	return function ()
+		while true do
+			i = i + 1
+			local row = rows[i]
+			if not row then
+				return nil
+			end
+			local rd = row.rowdata
+			if (type(rd) == "table") and (rd[1] == "property") and rd[2] then
+				local st64 = ConvertStringTo64Bit(tostring(rd[2]))
+				if C.IsComponentClass(st64, "station") then
+					return row, st64
+				end
+			end
+		end
+	end
 end
 
 local function isTopLeader(ship64)
@@ -218,6 +390,14 @@ local function decoratePropertyOwned(menu, instance, tables)
 			local subs = GetSubordinates(ship64)
 			if subs and #subs > 0 and isTopLeader(ship64) then
 				decorateLeaderRow(row, ship64)
+			end
+		end
+		if S.stations then
+			for row, st64 in propertyStationRows(ftable) do
+				local ok, err = pcall(decorateStationRow, row, st64)
+				if not ok then
+					U.debugLog(MODULE, "station failed: %s", tostring(err))
+				end
 			end
 		end
 	end
